@@ -1,0 +1,28 @@
+# ── Jangan pernah commit file berikut ──────────────────────────────
+.env
+*.env.local
+
+# ── Node / backend ──────────────────────────────────────────────────
+api/node_modules/
+api/dist/
+api/uploads/
+
+# ── Flutter / Dart ──────────────────────────────────────────────────
+app/.dart_tool/
+app/.packages
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/pubspec.lock        # opsional: boleh dihapus baris ini jika ingin lock
+
+# ── OS & Editor ─────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# ── Log & temp ──────────────────────────────────────────────────────
+*.log
+tmp/
+

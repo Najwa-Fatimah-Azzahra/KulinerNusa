@@ -1,0 +1,326 @@
+// KulinerNusa — Schema Prisma lengkap (Bagian 6, KulinerNusa_Prompt_v2.md)
+// Jalankan: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ENUM
+// ════════════════════════════════════════════════════════════════════
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PlaceType {
+  makanan_berat
+  camilan
+  minuman
+}
+
+enum PlaceStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum PlaceSource {
+  MANUAL
+  CSV_SEED
+  GOOGLE_PLACES
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+  REPORTED
+}
+
+enum EventAction {
+  VIEW
+  FAVORITE
+  REVIEW
+  ROUTE_OPENED
+}
+
+enum ReportTargetType {
+  REVIEW
+  PLACE
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+// ════════════════════════════════════════════════════════════════════
+// USERS
+// ════════════════════════════════════════════════════════════════════
+
+model User {
+  id                   String   @id @default(cuid())
+  name                 String
+  email                String   @unique
+  passwordHash         String
+  role                 Role     @default(USER)
+  photoUrl             String?
+  spiceLevel           Int      @default(1) // 0-3
+  halalOnly            Boolean  @default(false)
+  budgetMin            Int      @default(10000)
+  budgetMax            Int      @default(50000)
+  notificationsEnabled Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  cuisinePrefs   UserCuisinePref[]
+  tasteProfile   TasteProfile[]
+  refreshTokens  RefreshToken[]
+  places         Place[]        @relation("PlaceCreatedBy")
+  verifiedPlaces Place[]        @relation("PlaceVerifiedBy")
+  placePhotos    PlacePhoto[]
+  reviews        Review[]
+  favorites      Favorite[]
+  events         UserEvent[]
+  reports        Report[]
+
+  @@map("users")
+}
+
+model UserCuisinePref {
+  userId  String
+  cuisine String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cuisine])
+  @@map("user_cuisine_prefs")
+}
+
+/// Profil selera — bobot tag per pengguna (0.0–1.0).
+/// Diinisialisasi dari onboarding, diperbarui dari aksi pengguna (Fitur 11).
+model TasteProfile {
+  userId    String
+  tagKey    String
+  weight    Float    @default(0.5) // 0.0 – 1.0
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tagKey])
+  @@map("taste_profile")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════════════
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PLACES
+// ════════════════════════════════════════════════════════════════════
+
+model Place {
+  id            String      @id @default(cuid())
+  name          String
+  description   String?
+  address       String
+  city          String      // 'Surabaya' | 'Sidoarjo' | 'Gresik'
+  lat           Float
+  lng           Float
+  googlePlaceId String?     @unique
+
+  // Kategori & tipe
+  type          PlaceType
+  cuisine       String[]    // array string, contoh: ["rawon", "jawa_timur"]
+  signatureMenu String[]    // menu andalan
+
+  // Harga
+  priceMin      Int
+  priceMax      Int
+
+  // Atribut rasa/karakteristik (diisi admin — Fitur 12)
+  halal         Boolean     @default(true)
+  kuah          Boolean     @default(false)
+  dingin        Boolean     @default(false)
+  hangat        Boolean     @default(false)
+  berat         Boolean     @default(false)
+  ringan        Boolean     @default(false)
+  pedas         Int         @default(0) // 0–3
+  manis         Int         @default(0) // 0–3
+  gurih         Int         @default(0) // 0–3
+
+  // Waktu cocok
+  mealSarapan   Boolean     @default(false)
+  mealSiang     Boolean     @default(false)
+  mealMalam     Boolean     @default(false)
+  mealCamilan   Boolean     @default(false)
+
+  // Jam operasional
+  openTime      String?     // "08:00"
+  closeTime     String?     // "22:00"
+  closedDays    String[]    // ["senin", "selasa"]
+
+  // Rating (diperbarui otomatis saat ulasan masuk — Fitur 10)
+  ratingAvg     Float       @default(0)
+  ratingCount   Int         @default(0)
+
+  // Status & sumber data
+  status        PlaceStatus @default(PENDING)
+  source        PlaceSource @default(MANUAL)
+  taggedByAdmin Boolean     @default(false)
+  lastSyncedAt  DateTime?
+
+  // Audit
+  createdById   String?
+  verifiedById  String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relations
+  createdBy  User?       @relation("PlaceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedBy User?       @relation("PlaceVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  photos     PlacePhoto[]
+  reviews    Review[]
+  favorites  Favorite[]
+  events     UserEvent[]
+  reports    Report[]
+
+  @@index([city, status])
+  @@index([lat, lng])
+  @@map("places")
+}
+
+model PlacePhoto {
+  id           String   @id @default(cuid())
+  placeId      String
+  url          String
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  place      Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@map("place_photos")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// REVIEWS
+// ════════════════════════════════════════════════════════════════════
+
+model Review {
+  id        String       @id @default(cuid())
+  placeId   String
+  userId    String
+  rating    Int          // 1–5
+  comment   String?
+  status    ReviewStatus @default(VISIBLE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  place   Place         @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos  ReviewPhoto[]
+  reports Report[]
+
+  // Satu ulasan per pengguna per tempat
+  @@unique([userId, placeId])
+  @@index([placeId])
+  @@map("reviews")
+}
+
+model ReviewPhoto {
+  id       String @id @default(cuid())
+  reviewId String
+  url      String
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@map("review_photos")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FAVORITES & EVENTS
+// ════════════════════════════════════════════════════════════════════
+
+model Favorite {
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, placeId])
+  @@map("favorites")
+}
+
+/// Riwayat aksi pengguna — dipakai pembelajaran profil selera (Fitur 11)
+model UserEvent {
+  id        String      @id @default(cuid())
+  userId    String
+  placeId   String
+  action    EventAction
+  rating    Int?        // hanya untuk action REVIEW
+  createdAt DateTime    @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("user_events")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// REPORTS
+// ════════════════════════════════════════════════════════════════════
+
+model Report {
+  id         String           @id @default(cuid())
+  targetType ReportTargetType
+  targetId   String
+  reason     String
+  reporterId String
+  status     ReportStatus     @default(OPEN)
+  createdAt  DateTime         @default(now())
+
+  reporter User    @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  place    Place?  @relation(fields: [targetId], references: [id], onDelete: Cascade, map: "reports_place_fk")
+  review   Review? @relation(fields: [targetId], references: [id], onDelete: Cascade, map: "reports_review_fk")
+
+  @@map("reports")
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════════════════════
+
+/// Konfigurasi dinamis aplikasi — bobot skor dan aturan cuaca.
+/// Dapat diubah admin dari dashboard (Fitur 12).
+model AppConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("app_config")
+}
+
