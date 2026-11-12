@@ -1,3 +1,4 @@
+import authRouter from './modules/auth/auth.router';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -82,6 +83,7 @@ app.use(`${BASE}/health`, healthRouter);
 // app.use(`${BASE}/admin`, adminRouter);
 
 // ── 404 ──────────────────────────────────────────────────────────────
+app.use('/api/v1/auth', authRouter);
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
