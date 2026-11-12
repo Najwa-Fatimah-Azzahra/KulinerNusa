@@ -5,29 +5,24 @@ import 'router/app_router.dart';
 
 void main() {
   runApp(
-    // ProviderScope wajib ada di root agar Riverpod bekerja
-    const ProviderScope(
-      child: KulinerNusaApp(),
-    ),
+    const ProviderScope(child: KulinerNusaApp()),
   );
 }
 
-class KulinerNusaApp extends StatelessWidget {
+class KulinerNusaApp extends ConsumerWidget {
   const KulinerNusaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: 'KulinerNusa',
       debugShowCheckedModeBanner: false,
-
-      // Tema terang & gelap Material 3 — palet hangat kuliner
       theme: lightTheme(),
       darkTheme: darkTheme(),
       themeMode: ThemeMode.system,
-
-      // go_router
-      routerConfig: appRouter,
+      routerConfig: router,
     );
   }
 }

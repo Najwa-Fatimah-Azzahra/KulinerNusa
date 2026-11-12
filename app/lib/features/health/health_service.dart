@@ -30,7 +30,7 @@ class HealthService {
 
   Future<HealthResult> check() async {
     try {
-      final response = await _dio.get('/api/v1/health');
+      final response = await _dio.get('/health');
       final data = response.data as Map<String, dynamic>;
       final inner = data['data'] as Map<String, dynamic>? ?? {};
       return HealthResult(
