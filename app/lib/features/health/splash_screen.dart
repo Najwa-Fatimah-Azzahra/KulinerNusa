@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/config/api_config.dart';
+import '../auth/auth_controller.dart';
 import 'health_provider.dart';
 import 'health_service.dart';
 
@@ -90,6 +92,20 @@ class SplashScreen extends ConsumerWidget {
     TextTheme text,
   ) {
     if (result.status == HealthStatus.ok) {
+      // Otomatis pindah ke login/home setelah 1.5 detik
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (context.mounted) {
+            final auth = ref.read(authControllerProvider);
+            if (auth.isAuthenticated) {
+              context.go('/home');
+            } else {
+              context.go('/login');
+            }
+          }
+        });
+      });
+
       return Column(
         children: [
           Icon(Icons.check_circle_rounded,
@@ -112,6 +128,27 @@ class SplashScreen extends ConsumerWidget {
                 style: text.labelSmall?.copyWith(
                     color: scheme.onPrimary.withAlpha(180))),
           ],
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: () {
+              final auth = ref.read(authControllerProvider);
+              if (auth.isAuthenticated) {
+                context.go('/home');
+              } else {
+                context.go('/login');
+              }
+            },
+            icon: const Icon(Icons.arrow_forward_rounded),
+            label: const Text('Mulai / Masuk'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: scheme.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+          ),
         ],
       );
     } else {
