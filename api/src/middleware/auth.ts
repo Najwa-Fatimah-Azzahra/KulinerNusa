@@ -27,16 +27,6 @@ export function requireRole(...roles: string[]) {
   };
 }
 
-// Augment Express Request untuk properti user (diisi Fitur 02)
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        role: 'USER' | 'ADMIN';
-      };
-    }
-  }
-}
+// Deklarasi req.user dipusatkan di authenticate.ts
+// File ini dipertahankan untuk kompatibilitas import lama.
 

@@ -1,4 +1,5 @@
 import authRouter from './modules/auth/auth.router';
+import usersRouter from './modules/users/users.router';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -71,8 +72,8 @@ app.use(
 // ── API Routes ───────────────────────────────────────────────────────
 const BASE = '/api/v1';
 app.use(`${BASE}/health`, healthRouter);
-// app.use(`${BASE}/auth`, authRouter);
-// app.use(`${BASE}/users`, usersRouter);
+app.use(`${BASE}/auth`, authRouter);
+app.use(`${BASE}/users`, usersRouter);
 // app.use(`${BASE}/places`, placesRouter);
 // app.use(`${BASE}/favorites`, favoritesRouter);
 // app.use(`${BASE}/events`, eventsRouter);
@@ -83,7 +84,6 @@ app.use(`${BASE}/health`, healthRouter);
 // app.use(`${BASE}/admin`, adminRouter);
 
 // ── 404 ──────────────────────────────────────────────────────────────
-app.use('/api/v1/auth', authRouter);
 app.use((_req, res) => {
   res.status(404).json({
     success: false,

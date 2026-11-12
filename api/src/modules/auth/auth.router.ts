@@ -7,7 +7,7 @@ const router = Router();
 
 /**
  * @openapi
- * /api/v1/auth/register:
+ * /auth/register:
  *   post:
  *     tags: [Auth]
  *     summary: Registrasi pengguna baru
@@ -31,7 +31,7 @@ router.post('/register', controller.register);
 
 /**
  * @openapi
- * /api/v1/auth/login:
+ * /auth/login:
  *   post:
  *     tags: [Auth]
  *     summary: Login dan mendapatkan access token + refresh token
@@ -53,7 +53,7 @@ router.post('/login', controller.login);
 
 /**
  * @openapi
- * /api/v1/auth/refresh:
+ * /auth/refresh:
  *   post:
  *     tags: [Auth]
  *     summary: Menukar refresh token dengan pasangan token baru
@@ -74,7 +74,7 @@ router.post('/refresh', controller.refresh);
 
 /**
  * @openapi
- * /api/v1/auth/logout:
+ * /auth/logout:
  *   post:
  *     tags: [Auth]
  *     summary: Mencabut refresh token
@@ -94,7 +94,7 @@ router.post('/logout', controller.logout);
 
 /**
  * @openapi
- * /api/v1/auth/me:
+ * /auth/me:
  *   get:
  *     tags: [Auth]
  *     summary: Profil pengguna yang sedang login
@@ -108,7 +108,7 @@ router.get('/me', authenticate, controller.me);
 
 /**
  * @openapi
- * /api/v1/auth/admin-check:
+ * /auth/admin-check:
  *   get:
  *     tags: [Auth]
  *     summary: Endpoint uji role (hanya ADMIN). Boleh dihapus setelah fitur admin selesai.
