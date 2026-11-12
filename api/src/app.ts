@@ -22,11 +22,26 @@ import healthRouter from './modules/health/health.router';
 const app = express();
 
 // ── Keamanan ────────────────────────────────────────────────────────
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
-    origin: env.CORS_ORIGINS.split(',').map((o) => o.trim()),
+    origin: (origin, callback) => {
+      // Permintaan tanpa origin (Postman, aplikasi mobile) selalu diizinkan
+      if (!origin) return callback(null, true);
+
+      const allowed = env.CORS_ORIGINS.split(',').map((o) => o.trim());
+      const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      const isDev = process.env.NODE_ENV !== 'production';
+
+      // Development: semua localhost dengan port berapa pun diizinkan
+      if (allowed.includes(origin) || (isDev && isLocalhost)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin tidak diizinkan oleh CORS'));
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   }),
 );
 
