@@ -1,13 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {
-  TokenStorage._();
+  const TokenStorage._();
   static const TokenStorage instance = TokenStorage._();
 
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-
+ 
   static const _keyAccess  = 'access_token';
   static const _keyRefresh = 'refresh_token';
 

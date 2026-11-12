@@ -43,9 +43,9 @@ class HealthService {
       return HealthResult(
         status: HealthStatus.error,
         errorMessage: _friendlyError(e),
-      );
+       );
     } catch (e) {
-      return HealthResult(
+      return const HealthResult(
         status: HealthStatus.error,
         errorMessage: 'Terjadi kesalahan tidak terduga.',
       );
