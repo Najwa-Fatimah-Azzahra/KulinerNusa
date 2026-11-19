@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 import '../../models/place_model.dart';
 import 'explore_controller.dart';
 import 'widgets/filter_bottom_sheet.dart';
@@ -17,26 +18,34 @@ class ExploreScreen extends ConsumerStatefulWidget {
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
-  GoogleMapController? _mapController;
+  final MapController _mapController = MapController();
 
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
-  Set<Marker> _buildMarkers(List<PlaceModel> places, ExploreController ctrl) {
+  List<Marker> _buildMarkers(List<PlaceModel> places, ExploreController ctrl) {
     return places.map((p) {
       return Marker(
-        markerId: MarkerId(p.id),
-        position: LatLng(p.lat, p.lng),
-        infoWindow: InfoWindow(
-          title: p.name,
-          snippet: '${p.priceRangeFormatted} • ${p.isOpen ? "Buka" : "Tutup"}',
+        point: LatLng(p.lat, p.lng),
+        width: 40,
+        height: 40,
+        child: GestureDetector(
+          onTap: () => ctrl.selectPlace(p),
+          child: Tooltip(
+            message: '${p.name}\n${p.priceRangeFormatted}',
+            child: Icon(
+              Icons.location_pin,
+              size: 36,
+              color: p.isOpen ? Colors.red : Colors.grey,
+            ),
+          ),
         ),
-        onTap: () => ctrl.selectPlace(p),
       );
-    }).toSet();
+    }).toList();
   }
 
   @override
@@ -56,7 +65,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             Positioned.fill(
               child: Column(
                 children: [
-                  const SizedBox(height: 72), // Ruang untuk Search Bar mengambang
+                  const SizedBox(height: 72),
                   Expanded(
                     child: state.isMapView
                         ? _buildMapView(context, state, ctrl, placesList)
@@ -66,7 +75,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
 
-            // ── Top Search & Filter Bar (Mengambang di Atas) ────────────
+            // ── Top Search & Filter Bar ────────────────────────────────
             Positioned(
               top: 10,
               left: 14,
@@ -74,7 +83,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               child: _buildSearchBar(context, state, ctrl, activeFilters),
             ),
 
-            // ── Tombol "Cari di area ini" saat menggeser peta ──────────
+            // ── Tombol "Cari di area ini" ──────────────────────────────
             if (state.isMapView && state.canSearchThisArea)
               Positioned(
                 top: 78,
@@ -107,7 +116,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   place: state.selectedPlace!,
                   onClose: () => ctrl.selectPlace(null),
                   onDetail: () {
-                    // Fitur 06: Detail Tempat
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Detail: ${state.selectedPlace!.name} (Fitur 06)'),
@@ -120,7 +128,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ],
         ),
       ),
-      // Tombol Re-center GPS (hanya tampil di mode peta)
+      // Tombol Re-center GPS
       floatingActionButton: state.isMapView && state.selectedPlace == null
           ? FloatingActionButton.small(
               heroTag: 'my_location_fab',
@@ -129,13 +137,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               tooltip: 'Lokasi Saya',
               onPressed: () async {
                 await ctrl.centerToMyLocation();
-                if (_mapController != null && state.userLat != null && state.userLng != null) {
-                  _mapController!.animateCamera(
-                    CameraUpdate.newLatLng(
-                      LatLng(state.userLat!, state.userLng!),
-                    ),
-                  );
-                }
+                final s = ref.read(exploreControllerProvider);
+                _mapController.move(
+                  LatLng(s.centerLat, s.centerLng),
+                  14.0,
+                );
               },
               child: const Icon(Icons.my_location),
             )
@@ -150,7 +156,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     int activeFilters,
   ) {
     final scheme = Theme.of(context).colorScheme;
-
     return Material(
       elevation: 4,
       borderRadius: BorderRadius.circular(16),
@@ -195,24 +200,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 },
               ),
             ),
-            // Tombol Filter dengan Badge Jumlah Filter Aktif
             Badge(
               label: Text('$activeFilters'),
               isLabelVisible: activeFilters > 0,
               child: IconButton(
-                icon: Icon(
-                  Icons.tune,
-                  color: activeFilters > 0 ? scheme.primary : null,
-                ),
+                icon: Icon(Icons.tune, color: activeFilters > 0 ? scheme.primary : null),
                 tooltip: 'Filter',
                 onPressed: () => _openFilterBottomSheet(context, state, ctrl),
               ),
             ),
-            // Tombol Switch Mode Peta / Daftar
             IconButton(
-              icon: Icon(
-                state.isMapView ? Icons.format_list_bulleted : Icons.map_outlined,
-              ),
+              icon: Icon(state.isMapView ? Icons.format_list_bulleted : Icons.map_outlined),
               tooltip: state.isMapView ? 'Lihat Mode Daftar' : 'Lihat Mode Peta',
               onPressed: () => ctrl.toggleViewMode(),
             ),
@@ -228,24 +226,26 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ExploreController ctrl,
     List<PlaceModel> places,
   ) {
-    final center = LatLng(state.centerLat, state.centerLng);
-
-    // Jika di Web atau jika Google Maps gagal diinisialisasi
     return Stack(
       children: [
-        GoogleMap(
-          initialCameraPosition: CameraPosition(
-            target: center,
-            zoom: 13.0,
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: LatLng(state.centerLat, state.centerLng),
+            initialZoom: 13.0,
+            onPositionChanged: (pos, hasGesture) {
+              if (hasGesture) {
+                ctrl.onMapCameraMoved(pos.center.latitude, pos.center.longitude);
+              }
+            },
           ),
-          onMapCreated: (mapCtrl) => _mapController = mapCtrl,
-          markers: _buildMarkers(places, ctrl),
-          onCameraMove: (pos) {
-            ctrl.onMapCameraMoved(pos.target.latitude, pos.target.longitude);
-          },
-          myLocationEnabled: false, // menggunakan marker manual/custom
-          zoomControlsEnabled: false,
-          mapToolbarEnabled: false,
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.kulinernusa.app',
+            ),
+            MarkerLayer(markers: _buildMarkers(places, ctrl)),
+          ],
         ),
         if (state.places.isLoading)
           const Positioned(
@@ -334,7 +334,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
           );
         }
-
         return RefreshIndicator(
           onRefresh: () => ctrl.refreshPlaces(),
           child: ListView.builder(
