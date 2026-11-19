@@ -64,6 +64,23 @@ class HomeScreen extends ConsumerWidget {
                 onPressed: () => context.push('/explore'),
               ),
               const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.favorite, color: Colors.red),
+                    label: const Text('Favorit'),
+                    onPressed: () => context.push('/favorites'),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.history),
+                    label: const Text('Riwayat'),
+                    onPressed: () => context.push('/history'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 icon: const Icon(Icons.tune),
                 label: const Text('Profil & Preferensi'),

@@ -116,12 +116,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   place: state.selectedPlace!,
                   onClose: () => ctrl.selectPlace(null),
                   onDetail: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Detail: ${state.selectedPlace!.name} (Fitur 06)'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                    context.push('/places/${state.selectedPlace!.id}');
                   },
                 ),
               ),
@@ -344,12 +339,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               return PlaceCard(
                 place: place,
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Detail: ${place.name} (Fitur 06)'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
+                  context.push('/places/${place.id}');
                 },
               );
             },

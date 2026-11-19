@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Role } from '@prisma/client';
 import { authenticate, requireRole } from '../../middleware/authenticate';
+import { prisma } from '../../config/database';
 import * as controller from './places.controller';
 
 const router = Router();
@@ -177,5 +178,22 @@ router.delete(
   requireRole(Role.ADMIN),
   controller.deletePlace,
 );
+
+// POST /places/:id/report
+router.post('/:id/report', authenticate, async (req, res) => {
+  const userId = (req as any).user.id;
+  const { id: placeId } = req.params;
+  const { reason } = req.body;
+
+  if (!reason) return res.status(400).json({ error: 'Alasan laporan wajib diisi' });
+
+  const place = await prisma.place.findUnique({ where: { id: placeId } });
+  if (!place) return res.status(404).json({ error: 'Tempat tidak ditemukan' });
+
+  const report = await prisma.report.create({
+    data: { targetType: 'PLACE', targetId: placeId, reason, reporterId: userId },
+  });
+  res.status(201).json(report);
+});
 
 export default router;

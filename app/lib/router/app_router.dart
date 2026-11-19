@@ -11,6 +11,9 @@ import '../features/onboarding/onboarding_controller.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/explore/explore_screen.dart';
+import '../features/detail/place_detail_screen.dart';
+import '../features/detail/favorites_screen.dart';
+import '../features/detail/history_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _AuthListenable(ref);
@@ -51,6 +54,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/home', name: 'home', builder: (_, __) => const HomeScreen()),
       GoRoute(path: '/profile', name: 'profile', builder: (_, __) => const ProfileScreen()),
       GoRoute(path: '/explore', name: 'explore', builder: (_, __) => const ExploreScreen()),
+      GoRoute(
+        path: '/places/:id',
+        name: 'place-detail',
+        builder: (_, state) => PlaceDetailScreen(placeId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/favorites', name: 'favorites', builder: (_, __) => const FavoritesScreen()),
+      GoRoute(path: '/history', name: 'history', builder: (_, __) => const HistoryScreen()),
       // TODO (Fitur 04-08): /explore, /what-to-eat, /place/:id
       // TODO (Fitur 10): /review/:placeId
       // TODO (Fitur 11): /taste-profile
