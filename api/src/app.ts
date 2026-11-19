@@ -1,5 +1,6 @@
 import authRouter from './modules/auth/auth.router';
 import usersRouter from './modules/users/users.router';
+import placesRouter from './modules/places/places.router';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -74,7 +75,7 @@ const BASE = '/api/v1';
 app.use(`${BASE}/health`, healthRouter);
 app.use(`${BASE}/auth`, authRouter);
 app.use(`${BASE}/users`, usersRouter);
-// app.use(`${BASE}/places`, placesRouter);
+app.use(`${BASE}/places`, placesRouter);
 // app.use(`${BASE}/favorites`, favoritesRouter);
 // app.use(`${BASE}/events`, eventsRouter);
 // app.use(`${BASE}/reviews`, reviewsRouter);
