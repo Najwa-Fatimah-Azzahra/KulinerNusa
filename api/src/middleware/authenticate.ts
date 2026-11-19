@@ -29,6 +29,20 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+export function optionalAuthenticate(req: Request, _res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return next();
+  }
+  try {
+    const payload = jwt.verify(header.slice(7), env.JWT_SECRET) as jwt.JwtPayload;
+    req.user = { id: String(payload.sub), role: payload.role as Role };
+  } catch {
+    // Abaikan jika token invalid saat opsional
+  }
+  return next();
+}
+
 export const requireRole =
   (...roles: Role[]) =>
   (req: Request, res: Response, next: NextFunction) => {
