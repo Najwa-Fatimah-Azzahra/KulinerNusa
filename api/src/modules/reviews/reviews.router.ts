@@ -5,6 +5,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { prisma } from '../../config/database';
 import { authenticate, optionalAuthenticate } from '../../middleware/authenticate';
+import { learnFromPlaceAction } from '../users/tasteLearning';
 
 const router = Router();
 
@@ -135,6 +136,8 @@ router.post(
         });
         return created;
       });
+
+      void learnFromPlaceAction(userId, placeId, { action: 'REVIEW', rating });
 
       res.status(201).json({ success: true, data: review });
     } catch (err) {

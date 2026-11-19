@@ -339,6 +339,15 @@ class ProfileScreen extends ConsumerWidget {
                   );
                 }).toList(),
               ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.insights, size: 18),
+                label: const Text('Buka Layar Seleraku Lengkap'),
+                onPressed: () => context.push('/taste-profile'),
+              ),
+            ),
           ],
         ),
       ),

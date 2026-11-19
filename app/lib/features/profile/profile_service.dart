@@ -36,6 +36,16 @@ class ProfileService {
     await _dio.post('/users/me/taste-profile/reset');
   }
 
+  /// Mengambil visualisasi profil selera untuk layar 'Seleraku'
+  Future<Map<String, dynamic>> getTasteProfileVisualization() async {
+    final res = await _dio.get('/users/me/taste-profile');
+    final raw = res.data;
+    final data = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+    return data;
+  }
+
   /// Menghapus akun pengguna dari database (DELETE /users/me)
   Future<void> deleteAccount() async {
     await _dio.delete('/users/me');

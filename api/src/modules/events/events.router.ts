@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { prisma } from '../../config/database';
+import { learnFromPlaceAction } from '../users/tasteLearning';
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
   if (!place) return res.status(404).json({ error: 'Tempat tidak ditemukan' });
 
   const event = await prisma.userEvent.create({ data: { userId, placeId, action } });
+  void learnFromPlaceAction(userId, placeId, { action: action as any });
   res.status(201).json(event);
 });
 

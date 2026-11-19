@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { prisma } from '../../config/database';
+import { learnFromPlaceAction } from '../users/tasteLearning';
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.put('/:placeId', authenticate, async (req: Request, res: Response) => {
   });
 
   await prisma.userEvent.create({ data: { userId, placeId, action: 'FAVORITE' } });
+  void learnFromPlaceAction(userId, placeId, { action: 'FAVORITE' });
   res.json({ favorited: true });
 });
 
@@ -38,6 +40,7 @@ router.delete('/:placeId', authenticate, async (req: Request, res: Response) => 
   const userId = (req as any).user.id;
   const { placeId } = req.params;
   await prisma.favorite.deleteMany({ where: { userId, placeId } });
+  void learnFromPlaceAction(userId, placeId, { action: 'UNFAVORITE' });
   res.json({ favorited: false });
 });
 

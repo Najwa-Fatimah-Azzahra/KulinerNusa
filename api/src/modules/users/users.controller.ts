@@ -44,6 +44,12 @@ export async function resetTasteProfile(req: Request, res: Response, next: NextF
   } catch (err) { return handleError(err, res, next); }
 }
 
+export async function getTasteProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    return ok(res, 200, await service.getTasteProfile(req.user!.id), 'Profil selera diambil');
+  } catch (err) { return handleError(err, res, next); }
+}
+
 export async function deleteAccount(req: Request, res: Response, next: NextFunction) {
   try {
     await service.deleteAccount(req.user!.id);

@@ -20,6 +20,7 @@ router.use(authenticate);
  *       401: { description: Belum login }
  */
 router.get('/me', controller.getMe);
+router.get('/me/taste-profile', controller.getTasteProfile);
 
 /**
  * @openapi

@@ -132,6 +132,48 @@ export async function resetTasteProfile(userId: string) {
 }
 
 /**
+ * GET /users/me/taste-profile
+ * Mengambil ringkasan visualisasi selera untuk layar 'Seleraku'.
+ */
+export async function getTasteProfile(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      tasteProfile: { orderBy: { weight: 'desc' } },
+      cuisinePrefs: true,
+    },
+  });
+  if (!user) throw new HttpError(404, 'USER_NOT_FOUND', 'Pengguna tidak ditemukan');
+
+  const profileMap: Record<string, number> = {};
+  for (const t of user.tasteProfile) {
+    profileMap[t.tagKey] = t.weight;
+  }
+
+  const pedas = profileMap['pedas'] ?? (user.spiceLevel ? user.spiceLevel / 3 : 0.33);
+  const kuah = profileMap['kuah'] ?? 0.5;
+  const manis = profileMap['manis'] ?? 0.5;
+  const gurih = profileMap['gurih'] ?? 0.7;
+
+  const systemTags = new Set(['pedas', 'kuah', 'manis', 'gurih', 'halal', 'murah', 'sedang', 'mahal', 'hangat', 'dingin', 'berat', 'ringan']);
+  const topCuisines = user.tasteProfile
+    .filter((t) => !systemTags.has(t.tagKey.toLowerCase()))
+    .map((t) => ({ name: t.tagKey, weight: t.weight }))
+    .slice(0, 5);
+
+  return {
+    attributes: {
+      pedas: Math.round(pedas * 100) / 100,
+      kuah: Math.round(kuah * 100) / 100,
+      manis: Math.round(manis * 100) / 100,
+      gurih: Math.round(gurih * 100) / 100,
+    },
+    topCuisines,
+    allTags: user.tasteProfile,
+  };
+}
+
+/**
  * DELETE /users/me
  * Hapus akun + semua relasi (Cascade di schema).
  */
