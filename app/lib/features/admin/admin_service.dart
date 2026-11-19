@@ -70,4 +70,20 @@ class AdminService {
   Future<void> updateConfig(Map<String, dynamic> weights) async {
     await _dio.put('/admin/config', data: {'weights': weights});
   }
+
+  Future<List<Map<String, dynamic>>> getUsers([String? query]) async {
+    final res = await _dio.get(
+      '/admin/users',
+      queryParameters: query != null && query.isNotEmpty ? {'q': query} : null,
+    );
+    final raw = res.data;
+    final list = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? (raw['data'] as List<dynamic>? ?? [])
+        : (raw as List<dynamic>? ?? []);
+    return list.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> updateUserRole(String id, String role) async {
+    await _dio.patch('/admin/users/$id/role', data: {'role': role});
+  }
 }

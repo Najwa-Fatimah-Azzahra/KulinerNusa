@@ -7,6 +7,73 @@ const router = Router();
 // Semua endpoint admin wajib login dan memiliki role ADMIN
 router.use(authenticate, requireRole('ADMIN'));
 
+// ── GET /admin/users ──────────────────────────────────────────────────────────
+router.get('/users', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = req.query.q ? String(req.query.q).trim() : '';
+    const users = await prisma.user.findMany({
+      where: q
+        ? {
+            OR: [
+              { name: { contains: q, mode: 'insensitive' } },
+              { email: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : undefined,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        photoUrl: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    res.json({ success: true, data: users });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── PATCH /admin/users/:id/role ───────────────────────────────────────────────
+router.patch('/users/:id/role', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { role } = req.body;
+    if (!['USER', 'ADMIN'].includes(role)) {
+      res.status(400).json({ success: false, error: { message: 'Role harus USER atau ADMIN' } });
+      return;
+    }
+
+    const targetUser = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!targetUser) {
+      res.status(404).json({ success: false, error: { message: 'Pengguna tidak ditemukan' } });
+      return;
+    }
+
+    const currentAdminId = (req as any).user.id;
+    if (targetUser.id === currentAdminId && role === 'USER') {
+      res.status(400).json({ success: false, error: { message: 'Tidak dapat mencabut role admin milik sendiri' } });
+      return;
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { role },
+      select: { id: true, name: true, email: true, role: true },
+    });
+
+    res.json({
+      success: true,
+      data: updated,
+      message: `Role ${updated.name} berhasil diubah menjadi ${role}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ── GET /admin/stats ──────────────────────────────────────────────────────────
 router.get('/stats', async (_req: Request, res: Response, next: NextFunction) => {
   try {

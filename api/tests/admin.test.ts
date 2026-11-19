@@ -160,4 +160,23 @@ describe('Admin Dashboard API', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveProperty('weights');
   });
+
+  test('Admin GET /admin/users -> berhasil membaca daftar pengguna', async () => {
+    const res = await request(app)
+      .get('/api/v1/admin/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data)).toBe(true);
+  });
+
+  test('Admin PATCH /admin/users/:id/role -> mengubah USER jadi ADMIN', async () => {
+    const normalUser = await prisma.user.findUnique({ where: { email: USER_EMAIL } });
+    const res = await request(app)
+      .patch(`/api/v1/admin/users/${normalUser!.id}/role`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ role: 'ADMIN' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.role).toBe('ADMIN');
+  });
 });

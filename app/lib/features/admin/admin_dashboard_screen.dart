@@ -21,6 +21,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   List<PlaceModel> _pendingPlaces = [];
   List<PlaceModel> _untaggedPlaces = [];
   List<Map<String, dynamic>> _reports = [];
+  List<Map<String, dynamic>> _users = [];
+  String _userSearchQuery = '';
 
   // Config weights
   double _wTaste = 0.35;
@@ -43,6 +45,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       final u = await _service.getUntaggedPlaces();
       final r = await _service.getReports();
       final c = await _service.getConfig();
+      final usr = await _service.getUsers(_userSearchQuery);
 
       final w = (c['weights'] as Map<String, dynamic>?) ?? {};
       if (mounted) {
@@ -51,6 +54,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           _pendingPlaces = p;
           _untaggedPlaces = u;
           _reports = r;
+          _users = usr;
           if (w.isNotEmpty) {
             _wTaste = (w['taste'] as num?)?.toDouble() ?? 0.35;
             _wWeather = (w['weather'] as num?)?.toDouble() ?? 0.20;
@@ -71,17 +75,27 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
+  Future<void> _searchUsers(String q) async {
+    _userSearchQuery = q;
+    try {
+      final res = await _service.getUsers(q);
+      if (mounted) setState(() => _users = res);
+    } catch (_) {}
+  }
+
   String get _currentTitle {
     switch (_currentIndex) {
       case 0:
         return 'Statistik & Ringkasan';
       case 1:
-        return 'Verifikasi Tempat Baru';
+        return 'Kelola Pengguna';
       case 2:
-        return 'Lengkapi Atribut Tempat';
+        return 'Verifikasi Tempat Baru';
       case 3:
-        return 'Moderasi Laporan';
+        return 'Lengkapi Atribut Tempat';
       case 4:
+        return 'Moderasi Laporan';
+      case 5:
         return 'Pengaturan & Bobot';
       default:
         return 'Dashboard Admin';
@@ -133,11 +147,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    backgroundColor: Colors.orange.shade100,
-                    child: const Icon(Icons.verified, color: Colors.orange),
+                    backgroundColor: Colors.blue.shade100,
+                    child: const Icon(Icons.manage_accounts, color: Colors.blue),
                   ),
-                  title: const Text('Antrean Verifikasi Tempat'),
-                  subtitle: Text('${_pendingPlaces.length} tempat menunggu persetujuan'),
+                  title: const Text('Kelola Pengguna & Hak Akses Admin'),
+                  subtitle: const Text('Jadikan user biasa sebagai Administrator'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => setState(() => _currentIndex = 1),
                 ),
@@ -145,13 +159,25 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    backgroundColor: Colors.blue.shade100,
-                    child: const Icon(Icons.label, color: Colors.blue),
+                    backgroundColor: Colors.orange.shade100,
+                    child: const Icon(Icons.verified, color: Colors.orange),
+                  ),
+                  title: const Text('Antrean Verifikasi Tempat'),
+                  subtitle: Text('${_pendingPlaces.length} tempat menunggu persetujuan'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => setState(() => _currentIndex = 2),
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.teal.shade100,
+                    child: const Icon(Icons.label, color: Colors.teal),
                   ),
                   title: const Text('Lengkapi Atribut Tempat'),
                   subtitle: Text('${_untaggedPlaces.length} tempat belum bertag lengkap'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => setState(() => _currentIndex = 2),
+                  onTap: () => setState(() => _currentIndex = 3),
                 ),
                 const Divider(),
                 ListTile(
@@ -163,7 +189,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   title: const Text('Moderasi Laporan Pengguna'),
                   subtitle: Text('${_reports.length} laporan memerlukan tindakan'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => setState(() => _currentIndex = 3),
+                  onTap: () => setState(() => _currentIndex = 4),
                 ),
               ],
             ),
@@ -199,7 +225,195 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
-  // ── Tab 1: Verifikasi Tempat ────────────────────────────────────────────────
+  // ── Tab 1: Kelola Pengguna ───────────────────────────────────────────────────
+  Widget _buildUsersTab() {
+    final currentUserId = ref.read(authControllerProvider).user?.id;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: 'Cari nama atau email pengguna...',
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: Colors.grey.shade100,
+            ),
+            onChanged: _searchUsers,
+          ),
+        ),
+        Expanded(
+          child: _users.isEmpty
+              ? const Center(
+                  child: Text('Tidak ada pengguna ditemukan.', style: TextStyle(color: Colors.grey)),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _users.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final u = _users[idx];
+                    final userId = u['id'] as String;
+                    final name = u['name'] as String? ?? 'Pengguna';
+                    final email = u['email'] as String? ?? '-';
+                    final role = u['role'] as String? ?? 'USER';
+                    final isAdmin = role == 'ADMIN';
+                    final isSelf = userId == currentUserId;
+
+                    return Card(
+                      elevation: 0.5,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: isAdmin ? Colors.green.shade300 : Colors.grey.shade200,
+                          width: isAdmin ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: isAdmin ? Colors.green.shade100 : Colors.blue.shade100,
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isAdmin ? Colors.green.shade900 : Colors.blue.shade900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          name,
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (isSelf) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: Colors.blue.shade50,
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: Border.all(color: Colors.blue.shade200),
+                                          ),
+                                          child: const Text('Anda', style: TextStyle(fontSize: 10, color: Colors.blue)),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(email, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (isSelf)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade100,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'ADMIN',
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 11),
+                                ),
+                              )
+                            else if (!isAdmin)
+                              FilledButton.tonalIcon(
+                                icon: const Icon(Icons.arrow_upward, size: 14),
+                                label: const Text('Jadikan Admin', style: TextStyle(fontSize: 12)),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: () => _confirmChangeRole(userId, name, 'ADMIN'),
+                              )
+                            else
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.arrow_downward, size: 14, color: Colors.orange),
+                                label: const Text('Cabut Admin', style: TextStyle(fontSize: 12, color: Colors.orange)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  visualDensity: VisualDensity.compact,
+                                  side: const BorderSide(color: Colors.orange),
+                                ),
+                                onPressed: () => _confirmChangeRole(userId, name, 'USER'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  void _confirmChangeRole(String userId, String userName, String targetRole) {
+    final isPromote = targetRole == 'ADMIN';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isPromote ? 'Jadikan Administrator?' : 'Cabut Hak Akses Admin?'),
+        content: Text(
+          isPromote
+              ? 'Pengguna "$userName" akan memiliki hak akses penuh ke Dashboard Admin (verifikasi tempat, moderasi laporan, konfigurasi skor, dan kelola pengguna).'
+              : 'Hak akses admin untuk "$userName" akan dicabut dan kembali menjadi pengguna biasa.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: isPromote ? Colors.green : Colors.orange,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _service.updateUserRole(userId, targetRole);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isPromote
+                            ? 'Sukses! $userName sekarang telah menjadi ADMIN.'
+                            : 'Hak admin $userName telah dicabut.',
+                      ),
+                    ),
+                  );
+                  _loadAll();
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Gagal mengubah role: $e')),
+                  );
+                }
+              }
+            },
+            child: Text(isPromote ? 'Ya, Jadikan Admin' : 'Ya, Cabut Admin'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Tab 2: Verifikasi Tempat ────────────────────────────────────────────────
   Widget _buildPendingTab() {
     if (_pendingPlaces.isEmpty) {
       return Center(
@@ -303,7 +517,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
-  // ── Tab 2: Lengkapi Atribut (Untagged) ───────────────────────────────────────
+  // ── Tab 3: Lengkapi Atribut (Untagged) ───────────────────────────────────────
   Widget _buildUntaggedTab() {
     if (_untaggedPlaces.isEmpty) {
       return Center(
@@ -454,7 +668,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
-  // ── Tab 3: Moderasi Laporan ─────────────────────────────────────────────────
+  // ── Tab 4: Moderasi Laporan ─────────────────────────────────────────────────
   Widget _buildReportsTab() {
     if (_reports.isEmpty) {
       return Center(
@@ -562,7 +776,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
-  // ── Tab 4: Pengaturan Bobot & Akun ──────────────────────────────────────────
+  // ── Tab 5: Pengaturan Bobot & Akun ──────────────────────────────────────────
   Widget _buildConfigTab() {
     final total = _wTaste + _wWeather + _wTime + _wDistance + _wBudget;
     final isTotalValid = (total - 1.0).abs() <= 0.02;
@@ -707,6 +921,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               index: _currentIndex,
               children: [
                 _buildStatsTab(),
+                _buildUsersTab(),
                 _buildPendingTab(),
                 _buildUntaggedTab(),
                 _buildReportsTab(),
@@ -721,6 +936,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
             label: 'Statistik',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            selectedIcon: Icon(Icons.people),
+            label: 'Pengguna',
           ),
           NavigationDestination(
             icon: Badge(
