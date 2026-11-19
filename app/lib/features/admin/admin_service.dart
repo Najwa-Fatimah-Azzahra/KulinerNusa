@@ -1,0 +1,73 @@
+import '../../core/api_client.dart';
+import '../../models/place_model.dart';
+
+class AdminService {
+  final _dio = ApiClient.instance.dio;
+
+  Future<Map<String, dynamic>> getStats() async {
+    final res = await _dio.get('/admin/stats');
+    final raw = res.data;
+    return (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+  }
+
+  Future<List<PlaceModel>> getPendingPlaces() async {
+    final res = await _dio.get('/admin/places/pending');
+    final raw = res.data;
+    final list = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? (raw['data'] as List<dynamic>? ?? [])
+        : (raw as List<dynamic>? ?? []);
+    return list.map((p) => PlaceModel.fromJson(p as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> verifyPlace(String id) async {
+    await _dio.patch('/admin/places/$id/verify');
+  }
+
+  Future<void> rejectPlace(String id) async {
+    await _dio.patch('/admin/places/$id/reject');
+  }
+
+  Future<List<PlaceModel>> getUntaggedPlaces() async {
+    final res = await _dio.get('/admin/places/untagged');
+    final raw = res.data;
+    final list = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? (raw['data'] as List<dynamic>? ?? [])
+        : (raw as List<dynamic>? ?? []);
+    return list.map((p) => PlaceModel.fromJson(p as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> updatePlaceTags(String id, Map<String, dynamic> tags) async {
+    await _dio.patch('/admin/places/$id/tags', data: tags);
+  }
+
+  Future<List<Map<String, dynamic>>> getReports() async {
+    final res = await _dio.get('/admin/reports');
+    final raw = res.data;
+    final list = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? (raw['data'] as List<dynamic>? ?? [])
+        : (raw as List<dynamic>? ?? []);
+    return list.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> resolveReport(String id) async {
+    await _dio.patch('/admin/reports/$id/resolve');
+  }
+
+  Future<void> hideReview(String id) async {
+    await _dio.patch('/admin/reviews/$id/hide');
+  }
+
+  Future<Map<String, dynamic>> getConfig() async {
+    final res = await _dio.get('/admin/config');
+    final raw = res.data;
+    return (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+  }
+
+  Future<void> updateConfig(Map<String, dynamic> weights) async {
+    await _dio.put('/admin/config', data: {'weights': weights});
+  }
+}

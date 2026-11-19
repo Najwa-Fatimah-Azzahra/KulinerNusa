@@ -19,6 +19,12 @@ class PlaceModel {
   final bool isOpen;
   final double? distanceKm;
   final List<String> photoUrls;
+  final int pedas;
+  final int manis;
+  final int gurih;
+  final bool kuah;
+  final bool hangat;
+  final bool dingin;
 
   const PlaceModel({
     required this.id,
@@ -41,6 +47,12 @@ class PlaceModel {
     required this.isOpen,
     this.distanceKm,
     this.photoUrls = const [],
+    this.pedas = 1,
+    this.manis = 1,
+    this.gurih = 2,
+    this.kuah = false,
+    this.hangat = true,
+    this.dingin = false,
   });
 
   factory PlaceModel.fromJson(Map<String, dynamic> json) {
@@ -82,6 +94,12 @@ class PlaceModel {
       isOpen: map['isOpen'] as bool? ?? true,
       distanceKm: (map['distanceKm'] as num?)?.toDouble(),
       photoUrls: photoList,
+      pedas: (map['pedas'] as num?)?.toInt() ?? 1,
+      manis: (map['manis'] as num?)?.toInt() ?? 1,
+      gurih: (map['gurih'] as num?)?.toInt() ?? 2,
+      kuah: map['kuah'] as bool? ?? false,
+      hangat: map['hangat'] as bool? ?? true,
+      dingin: map['dingin'] as bool? ?? false,
     );
   }
 

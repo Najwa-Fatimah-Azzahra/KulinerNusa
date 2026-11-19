@@ -6,6 +6,7 @@ import eventsRouter from './modules/events/events.router';
 import recommendationsRouter from './modules/recommendations/recommendations.router';
 import weatherRouter from './modules/weather/weather.router';
 import reviewsRouter from './modules/reviews/reviews.router';
+import adminRouter from './modules/admin/admin.router';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -88,7 +89,7 @@ app.use(`${BASE}/weather`, weatherRouter);
 app.use(`${BASE}/context`, weatherRouter);
 // Reviews: handles /places/:id/reviews and /reviews/:id routes
 app.use(BASE, reviewsRouter);
-// app.use(`${BASE}/admin`, adminRouter);
+app.use(`${BASE}/admin`, adminRouter);
 
 // ── 404 ──────────────────────────────────────────────────────────────
 app.use((_req, res) => {

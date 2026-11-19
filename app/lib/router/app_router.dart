@@ -11,6 +11,7 @@ import '../features/onboarding/onboarding_controller.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/taste_profile_screen.dart';
+import '../features/admin/admin_dashboard_screen.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/detail/place_detail_screen.dart';
 import '../features/detail/favorites_screen.dart';
@@ -75,6 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/taste-profile', name: 'taste-profile', builder: (_, __) => const TasteProfileScreen()),
+      GoRoute(path: '/admin', name: 'admin', builder: (_, __) => const AdminDashboardScreen()),
       // TODO (Fitur 04-08): /explore, /what-to-eat, /place/:id
       // TODO (Fitur 10): /review/:placeId
       // TODO (Fitur 11): /taste-profile

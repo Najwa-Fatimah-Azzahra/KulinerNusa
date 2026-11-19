@@ -72,6 +72,26 @@ class ProfileScreen extends ConsumerWidget {
               _buildTasteProfileCard(context, profile, ctrl),
               const SizedBox(height: 20),
 
+              // ── Panel Admin (khusus role ADMIN) ────────────────────────
+              if (profile.role == 'ADMIN') ...[
+                Card(
+                  color: scheme.primaryContainer.withValues(alpha: 0.3),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: scheme.primary.withValues(alpha: 0.5)),
+                  ),
+                  child: ListTile(
+                    leading: Icon(Icons.admin_panel_settings, color: scheme.primary, size: 28),
+                    title: const Text('Dashboard Admin', style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('Verifikasi tempat, moderasi laporan, & bobot rekomendasi'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/admin'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+
               // ── Pengaturan Radius Default ─────────────────────────────
               _buildRadiusCard(context, state.searchRadiusKm, ctrl),
               const SizedBox(height: 28),
