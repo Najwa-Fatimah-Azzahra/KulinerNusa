@@ -2,20 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../models/context_model.dart';
 import '../../models/place_model.dart';
 import '../../models/recommendation_model.dart';
 import '../auth/auth_controller.dart';
 import '../onboarding/onboarding_service.dart';
 import '../recommendation/what_to_eat_screen.dart';
 
-final homeRecommendationsProvider =
-    FutureProvider.autoDispose<List<RecommendationModel>>((ref) async {
+final demoModeProvider = StateProvider<String>((_) => 'REALTIME');
+
+final homeContextProvider = FutureProvider.autoDispose<ContextModel>((ref) async {
+  final mode = ref.watch(demoModeProvider);
   final prefs = await SharedPreferences.getInstance();
   final lat = prefs.getDouble('last_lat') ?? kDefaultLat;
   final lng = prefs.getDouble('last_lng') ?? kDefaultLng;
 
+  String? demoCondition;
+  int? demoHour;
+
+  if (mode == 'RAIN') {
+    demoCondition = 'RAIN';
+    demoHour = 12;
+  } else if (mode == 'HOT') {
+    demoCondition = 'HOT';
+    demoHour = 15;
+  } else if (mode == 'NIGHT') {
+    demoCondition = 'CLEAR';
+    demoHour = 19;
+  }
+
   final svc = ref.read(recommendationServiceProvider);
-  return svc.fetchRecommendations(lat: lat, lng: lng, limit: 6);
+  return svc.fetchContext(
+    lat: lat,
+    lng: lng,
+    demoCondition: demoCondition,
+    demoHour: demoHour,
+  );
+});
+
+final homeRecommendationsProvider =
+    FutureProvider.autoDispose<List<RecommendationModel>>((ref) async {
+  final mode = ref.watch(demoModeProvider);
+  final prefs = await SharedPreferences.getInstance();
+  final lat = prefs.getDouble('last_lat') ?? kDefaultLat;
+  final lng = prefs.getDouble('last_lng') ?? kDefaultLng;
+
+  String? demoCondition;
+  int? demoHour;
+
+  if (mode == 'RAIN') {
+    demoCondition = 'RAIN';
+    demoHour = 12;
+  } else if (mode == 'HOT') {
+    demoCondition = 'HOT';
+    demoHour = 15;
+  } else if (mode == 'NIGHT') {
+    demoCondition = 'CLEAR';
+    demoHour = 19;
+  }
+
+  final svc = ref.read(recommendationServiceProvider);
+  return svc.fetchRecommendations(
+    lat: lat,
+    lng: lng,
+    limit: 6,
+    demoCondition: demoCondition,
+    demoHour: demoHour,
+  );
 });
 
 final homeNearbyPlacesProvider =
@@ -34,8 +87,10 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
+    final contextAsync = ref.watch(homeContextProvider);
     final recsAsync = ref.watch(homeRecommendationsProvider);
     final nearbyAsync = ref.watch(homeNearbyPlacesProvider);
+    final currentDemo = ref.watch(demoModeProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -56,6 +111,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          ref.invalidate(homeContextProvider);
           ref.invalidate(homeRecommendationsProvider);
           ref.invalidate(homeNearbyPlacesProvider);
         },
@@ -67,10 +123,20 @@ class HomeScreen extends ConsumerWidget {
               'Halo, ${user?.name ?? 'Sobat Kuliner'}! 👋',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Mau makan enak apa di Jawa Timur hari ini?',
-              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+            const SizedBox(height: 12),
+
+            // ── Header Konteks Cuaca & Waktu (Fitur 09) ─────────────
+            contextAsync.when(
+              loading: () => Container(
+                height: 70,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+              error: (_, __) => const SizedBox.shrink(),
+              data: (ctx) => _buildContextHeader(context, ref, ctx, currentDemo),
             ),
             const SizedBox(height: 16),
 
@@ -223,6 +289,109 @@ class HomeScreen extends ConsumerWidget {
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
         ],
       ),
+    );
+  }
+
+  Widget _buildContextHeader(
+    BuildContext context,
+    WidgetRef ref,
+    ContextModel ctx,
+    String currentDemo,
+  ) {
+    final w = ctx.weather;
+
+    final IconData weatherIcon = switch (w.condition) {
+      'RAIN' => Icons.thunderstorm,
+      'HOT' => Icons.wb_sunny,
+      'CLOUDY' => Icons.cloud,
+      _ => Icons.wb_sunny_outlined,
+    };
+
+    final Color weatherColor = switch (w.condition) {
+      'RAIN' => Colors.blue,
+      'HOT' => Colors.orange,
+      'CLOUDY' => Colors.blueGrey,
+      _ => Colors.amber,
+    };
+
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(weatherIcon, color: weatherColor, size: 28),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ctx.greeting,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      Text(
+                        '${w.temp}°C • ${w.description}',
+                        style: TextStyle(color: Colors.grey[700], fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (w.isFallback)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text('Offline', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                  ),
+              ],
+            ),
+            const Divider(height: 16),
+            // Mode Demo Simulation Toggle Chips
+            Row(
+              children: [
+                const Text('Mode Demo:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _demoChip(ref, 'REALTIME', '⚡ Asli', currentDemo),
+                        const SizedBox(width: 6),
+                        _demoChip(ref, 'RAIN', '🌧️ Hujan', currentDemo),
+                        const SizedBox(width: 6),
+                        _demoChip(ref, 'HOT', '☀️ Panas', currentDemo),
+                        const SizedBox(width: 6),
+                        _demoChip(ref, 'NIGHT', '🌙 Malam', currentDemo),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _demoChip(WidgetRef ref, String mode, String label, String currentDemo) {
+    final isSelected = currentDemo == mode;
+    return ChoiceChip(
+      label: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      selected: isSelected,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      onSelected: (_) {
+        ref.read(demoModeProvider.notifier).state = mode;
+      },
     );
   }
 

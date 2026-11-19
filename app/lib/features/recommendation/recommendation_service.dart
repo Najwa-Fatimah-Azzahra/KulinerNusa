@@ -1,10 +1,32 @@
 import 'package:dio/dio.dart';
 import '../../core/api_client.dart';
+import '../../models/context_model.dart';
 import '../../models/place_model.dart';
 import '../../models/recommendation_model.dart';
 
 class RecommendationService {
   final Dio _dio = ApiClient.instance.dio;
+
+  Future<ContextModel> fetchContext({
+    double? lat,
+    double? lng,
+    String? demoCondition,
+    int? demoHour,
+  }) async {
+    final query = <String, dynamic>{};
+    if (lat != null) query['lat'] = lat;
+    if (lng != null) query['lng'] = lng;
+    if (demoCondition != null) query['demoCondition'] = demoCondition;
+    if (demoHour != null) query['demoHour'] = demoHour;
+
+    final res = await _dio.get('/weather/context', queryParameters: query);
+    final raw = res.data;
+    final map = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+
+    return ContextModel.fromJson(map);
+  }
 
   Future<List<RecommendationModel>> fetchRecommendations({
     double? lat,
@@ -12,6 +34,8 @@ class RecommendationService {
     int? budget,
     double? radiusKm,
     int limit = 10,
+    String? demoCondition,
+    int? demoHour,
   }) async {
     final query = <String, dynamic>{
       'limit': limit,
@@ -20,6 +44,8 @@ class RecommendationService {
     if (lng != null) query['lng'] = lng;
     if (budget != null) query['budget'] = budget;
     if (radiusKm != null) query['radiusKm'] = radiusKm;
+    if (demoCondition != null) query['demoCondition'] = demoCondition;
+    if (demoHour != null) query['demoHour'] = demoHour;
 
     final res = await _dio.get('/recommendations', queryParameters: query);
     final raw = res.data;
