@@ -41,6 +41,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!loggedIn && !onAuthPage && loc != '/') return '/login';
       if (!loggedIn) return null;
 
+      // Khusus role ADMIN: langsung masuk ke /admin, lewati onboarding
+      final user = ref.read(authControllerProvider).user;
+      if (user?.role == 'ADMIN') {
+        if (onAuthPage || loc == '/' || loc == '/onboarding') return '/admin';
+        return null;
+      }
+
       // Sudah login: cek flag onboarding
       final onb = ref.read(onboardingDoneProvider);
       if (onb.isLoading) return null; // router dievaluasi ulang saat selesai dibaca

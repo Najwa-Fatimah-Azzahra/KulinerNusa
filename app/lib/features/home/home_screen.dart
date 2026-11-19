@@ -125,6 +125,40 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
+            // ── Banner Khusus Admin ────────────────────────────────
+            if (user?.role == 'ADMIN') ...[
+              InkWell(
+                onTap: () => context.push('/admin'),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: scheme.primary),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.shield_outlined, color: scheme.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Mode Admin Aktif • Buka Dashboard Admin',
+                          style: TextStyle(
+                            color: scheme.onPrimaryContainer,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: scheme.primary, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // ── Header Konteks Cuaca & Waktu (Fitur 09) ─────────────
             contextAsync.when(
               loading: () => Container(
