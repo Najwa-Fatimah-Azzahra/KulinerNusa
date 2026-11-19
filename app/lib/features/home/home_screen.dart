@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/notification_service.dart';
 import '../../models/context_model.dart';
 import '../../models/place_model.dart';
 import '../../models/recommendation_model.dart';
@@ -62,13 +63,17 @@ final homeRecommendationsProvider =
   }
 
   final svc = ref.read(recommendationServiceProvider);
-  return svc.fetchRecommendations(
+  final recs = await svc.fetchRecommendations(
     lat: lat,
     lng: lng,
     limit: 6,
     demoCondition: demoCondition,
     demoHour: demoHour,
   );
+  if (recs.isNotEmpty) {
+    NotificationService.instance.saveLastRecommendation(recs.first.place.name, recs.first.place.city);
+  }
+  return recs;
 });
 
 final homeNearbyPlacesProvider =

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../models/user_profile_model.dart';
 import '../auth/auth_controller.dart';
 import '../onboarding/onboarding_controller.dart';
+import 'notification_settings_screen.dart';
 import 'profile_controller.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -94,6 +95,10 @@ class ProfileScreen extends ConsumerWidget {
 
               // ── Pengaturan Radius Default ─────────────────────────────
               _buildRadiusCard(context, state.searchRadiusKm, ctrl),
+              const SizedBox(height: 20),
+
+              // ── Pengingat Jam Makan (Notifikasi Lokal) ────────────────
+              _buildNotificationCard(context),
               const SizedBox(height: 28),
 
               // ── Tombol Logout ─────────────────────────────────────────
@@ -419,6 +424,32 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationCard(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: const CircleAvatar(
+          backgroundColor: Colors.amber,
+          child: Icon(Icons.notifications_active, color: Colors.white),
+        ),
+        title: const Text('Pengingat Jam Makan', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text('Jadwal sarapan, makan siang, & malam (Notifikasi Lokal)'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
+          );
+        },
       ),
     );
   }
