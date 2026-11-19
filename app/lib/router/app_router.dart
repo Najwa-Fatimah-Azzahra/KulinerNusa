@@ -41,10 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!loggedIn && !onAuthPage && loc != '/') return '/login';
       if (!loggedIn) return null;
 
-      // Khusus role ADMIN: langsung masuk ke /admin, lewati onboarding
+      // Khusus role ADMIN: langsung masuk dan hanya akses /admin
       final user = ref.read(authControllerProvider).user;
       if (user?.role == 'ADMIN') {
-        if (onAuthPage || loc == '/' || loc == '/onboarding') return '/admin';
+        if (loc != '/admin') return '/admin';
         return null;
       }
 
