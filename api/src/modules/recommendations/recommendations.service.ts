@@ -160,3 +160,101 @@ export async function getRecommendations(
 
   return scoredPlaces.slice(0, limit);
 }
+
+export interface WhatToEatInput {
+  userId?: string;
+  budget: number;
+  peopleCount?: number;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  preference?: string;
+}
+
+/**
+ * Fitur 08: 'Makan Apa Hari Ini' — 3 pilihan terbaik sesuai budget dan jumlah orang
+ */
+export async function getWhatToEat(input: WhatToEatInput): Promise<RecommendationResult[]> {
+  const people = Math.max(1, input.peopleCount || 1);
+  const budgetPerPerson = Math.floor(input.budget / people);
+
+  const candidates = await getRecommendations({
+    userId: input.userId,
+    lat: input.lat,
+    lng: input.lng,
+    budget: budgetPerPerson,
+    radiusKm: input.radiusKm || 10,
+    limit: 15,
+  });
+
+  // Jika ada preferensi cepat (misal: 'kuah', 'pedas', 'manis', 'camilan', atau masakan tertentu)
+  if (input.preference) {
+    const pref = input.preference.trim().toLowerCase();
+    candidates.sort((a, b) => {
+      const matchA =
+        (a.place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
+        (pref === 'kuah' && a.place.kuah) ||
+        (pref === 'pedas' && a.place.pedas >= 2) ||
+        (pref === 'manis' && a.place.manis >= 2) ||
+        (pref === 'camilan' && a.place.type === 'camilan');
+
+      const matchB =
+        (b.place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
+        (pref === 'kuah' && b.place.kuah) ||
+        (pref === 'pedas' && b.place.pedas >= 2) ||
+        (pref === 'manis' && b.place.manis >= 2) ||
+        (pref === 'camilan' && b.place.type === 'camilan');
+
+      if (matchA && !matchB) return -1;
+      if (!matchA && matchB) return 1;
+      return b.score - a.score;
+    });
+  }
+
+  return candidates.slice(0, 3);
+}
+
+export interface RandomRecommendationInput {
+  userId?: string;
+  budget?: number;
+  peopleCount?: number;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+}
+
+/**
+ * Fitur 08: Acak berbobot dari kandidat teratas yang lolos filter
+ */
+export async function getRandomRecommendation(
+  input: RandomRecommendationInput,
+): Promise<RecommendationResult | null> {
+  const people = Math.max(1, input.peopleCount || 1);
+  const budgetPerPerson = input.budget ? Math.floor(input.budget / people) : undefined;
+
+  const candidates = await getRecommendations({
+    userId: input.userId,
+    lat: input.lat,
+    lng: input.lng,
+    budget: budgetPerPerson,
+    radiusKm: input.radiusKm || 10,
+    limit: 8,
+  });
+
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0];
+
+  // Acak berbobot (weighted random) proporsional kuadrat skor
+  const weights = candidates.map((c) => Math.pow(Math.max(0.1, c.score), 2));
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+
+  let rand = Math.random() * totalWeight;
+  for (let i = 0; i < candidates.length; i++) {
+    rand -= weights[i];
+    if (rand <= 0) {
+      return candidates[i];
+    }
+  }
+
+  return candidates[0];
+}

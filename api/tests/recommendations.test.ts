@@ -158,5 +158,29 @@ describe('Mesin Rekomendasi KulinerNusa (Fitur 07)', () => {
       expect(text).toContain('rawon');
       expect(text).toContain('1.2 km');
     });
+
+    test('21. WhatToEat & Random: mengembalikan kandidat valid dari database', async () => {
+      const { getWhatToEat, getRandomRecommendation } = await import(
+        '../src/modules/recommendations/recommendations.service'
+      );
+      const top3 = await getWhatToEat({
+        budget: 50000,
+        peopleCount: 1,
+        lat: -7.2575,
+        lng: 112.7521,
+      });
+      expect(Array.isArray(top3)).toBe(true);
+      expect(top3.length).toBeLessThanOrEqual(3);
+
+      const randomPick = await getRandomRecommendation({
+        budget: 50000,
+        lat: -7.2575,
+        lng: 112.7521,
+      });
+      if (randomPick) {
+        expect(randomPick.place).toBeDefined();
+        expect(randomPick.score).toBeGreaterThan(0);
+      }
+    });
   });
 });
