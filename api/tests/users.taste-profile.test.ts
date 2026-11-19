@@ -1,3 +1,4 @@
+import { describe, test, expect } from '@jest/globals';
 import { buildInitialWeights } from '../src/modules/users/users.service';
 
 describe('buildInitialWeights', () => {

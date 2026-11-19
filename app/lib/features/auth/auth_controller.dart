@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/token_storage.dart';
+import '../../models/user_model.dart';
 import 'auth_service.dart';
 import 'auth_state.dart';
 // AuthTokens is defined in auth_service.dart (public class)
@@ -18,18 +19,22 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   // ── Restore session saat app pertama dibuka ───────────────────────
-  Future<void> _tryRestoreSession() async {
-    final token = await TokenStorage.instance.getAccessToken();
-    if (token == null) {
-      state = state.copyWith(status: AuthStatus.unauthenticated);
-      return;
-    }
+    Future<void> _tryRestoreSession() async {
     try {
-      final user = await _service.getMe();
-      state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      final token = await TokenStorage.instance.getAccessToken();
+      if (token == null) {
+        if (mounted) state = state.copyWith(status: AuthStatus.unauthenticated);
+        return;
+      }
+      final user = await _service.getMe().timeout(const Duration(seconds: 8));
+      if (mounted) {
+        state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      }
     } catch (_) {
-      await TokenStorage.instance.clearTokens();
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+      try {
+        await TokenStorage.instance.clearTokens();
+      } catch (_) {}
+      if (mounted) state = state.copyWith(status: AuthStatus.unauthenticated);
     }
   }
 
@@ -78,6 +83,11 @@ class AuthController extends StateNotifier<AuthState> {
       state = state.copyWith(
           status: AuthStatus.error, error: e.toString());
     }
+  }
+
+  // ── Update User Local State ──────────────────────────────────────
+  void updateUser(UserModel updated) {
+    state = state.copyWith(user: updated);
   }
 
   // ── Logout ────────────────────────────────────────────────────────

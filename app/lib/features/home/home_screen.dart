@@ -17,6 +17,11 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('KulinerNusa'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Profil & Pengaturan',
+            onPressed: () => context.push('/profile'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Keluar',
             onPressed: () async {
@@ -50,6 +55,12 @@ class HomeScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 32),
+              FilledButton.icon(
+                icon: const Icon(Icons.tune),
+                label: const Text('Profil & Preferensi'),
+                onPressed: () => context.push('/profile'),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 icon: const Icon(Icons.logout),
                 label: const Text('Keluar'),

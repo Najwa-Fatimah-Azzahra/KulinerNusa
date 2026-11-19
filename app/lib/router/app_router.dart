@@ -7,9 +7,10 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/health/splash_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/onboarding/onboarding_controller.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/profile/profile_screen.dart';
 
-/// GoRouter dibuat sekali. Redirect dipicu ulang lewat [_AuthListenable]
-/// setiap kali [authControllerProvider] berubah.
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _AuthListenable(ref);
 
@@ -17,49 +18,38 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     refreshListenable: listenable,
     redirect: (context, state) {
-      final authState = ref.read(authControllerProvider);
-      final status = authState.status;
+      final status = ref.read(authControllerProvider).status;
+      final loc = state.matchedLocation;
 
-      // Masih cold-start → tunggu di splash
+      // Masih cold-start: tunggu di splash
       if (status == AuthStatus.initial || status == AuthStatus.loading) {
-        return state.matchedLocation == '/' ? null : '/';
+        return loc == '/' ? null : '/';
       }
 
       final loggedIn = status == AuthStatus.authenticated;
-      final loc = state.matchedLocation;
       final onAuthPage = loc == '/login' || loc == '/register';
 
-      // Belum login & bukan halaman auth → paksa /login
+      // Belum login dan bukan halaman auth: paksa /login
       if (!loggedIn && !onAuthPage && loc != '/') return '/login';
+      if (!loggedIn) return null;
 
-      // Sudah login tapi di splash/auth → langsung /home
-      if (loggedIn && (onAuthPage || loc == '/')) return '/home';
+      // Sudah login: cek flag onboarding
+      final onb = ref.read(onboardingDoneProvider);
+      if (onb.isLoading) return null; // router dievaluasi ulang saat selesai dibaca
+      final done = onb.valueOrNull ?? false;
 
-      return null; // tidak redirect
+      if (!done) return loc == '/onboarding' ? null : '/onboarding';
+      if (onAuthPage || loc == '/') return '/home';
+      return null;
     },
     routes: [
-      GoRoute(
-        path: '/',
-        name: 'splash',
-        builder: (_, __) => const SplashScreen(),
-      ),
-      GoRoute(
-        path: '/login',
-        name: 'login',
-        builder: (_, __) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        name: 'register',
-        builder: (_, __) => const RegisterScreen(),
-      ),
-      GoRoute(
-        path: '/home',
-        name: 'home',
-        builder: (_, __) => const HomeScreen(),
-      ),
-      // TODO (Fitur 03): /onboarding
-      // TODO (Fitur 04–08): /explore, /what-to-eat, /place/:id
+      GoRoute(path: '/', name: 'splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(path: '/login', name: 'login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', name: 'register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/onboarding', name: 'onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(path: '/home', name: 'home', builder: (_, __) => const HomeScreen()),
+      GoRoute(path: '/profile', name: 'profile', builder: (_, __) => const ProfileScreen()),
+      // TODO (Fitur 04-08): /explore, /what-to-eat, /place/:id
       // TODO (Fitur 10): /review/:placeId
       // TODO (Fitur 11): /taste-profile
       // TODO (Fitur 12): /admin
@@ -67,13 +57,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Mengubah perubahan Riverpod [authControllerProvider] menjadi
-/// [Listenable] yang bisa dibaca GoRouter untuk memicu redirect ulang.
 class _AuthListenable extends ChangeNotifier {
   _AuthListenable(Ref ref) {
-    ref.listen<AuthState>(
-      authControllerProvider,
-      (_, __) => notifyListeners(),
-    );
+    ref.listen<AuthState>(authControllerProvider, (_, __) => notifyListeners());
+    ref.listen<AsyncValue<bool>>(onboardingDoneProvider, (_, __) => notifyListeners());
   }
 }

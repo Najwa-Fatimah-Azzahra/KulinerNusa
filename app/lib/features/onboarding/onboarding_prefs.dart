@@ -13,3 +13,9 @@ Future<void> markOnboardingDone(String userId) async {
   await prefs.setBool('$_kDone$userId', true);
 }
 
+Future<void> saveLastLocation(double lat, double lng, bool fromGps) async {
+  final p = await SharedPreferences.getInstance();
+  await p.setDouble('last_lat', lat);
+  await p.setDouble('last_lng', lng);
+  await p.setBool('last_loc_gps', fromGps);
+}
