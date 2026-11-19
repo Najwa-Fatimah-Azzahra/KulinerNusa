@@ -9,11 +9,15 @@ import {
   passesHardFilter,
   calculateDistanceScore,
   calculateBudgetScore,
+  calculateWeatherScore,
+  calculateTimeScore,
   calculateFinalScore,
   DEFAULT_WEIGHTS,
+  FALLBACK_WEIGHTS,
   ScoreWeights,
 } from './scoringEngine';
 import { buildExplanation } from './explanationBuilder';
+import { getContext, ContextData } from '../weather/weather.service';
 
 export interface RecommendationQuery {
   userId?: string;
@@ -22,6 +26,8 @@ export interface RecommendationQuery {
   budget?: number;
   radiusKm?: number;
   limit?: number;
+  demoCondition?: string;
+  demoHour?: number;
 }
 
 export interface RecommendationResult {
@@ -31,8 +37,15 @@ export interface RecommendationResult {
     taste: number;
     distance: number;
     budget: number;
+    weather?: number;
+    time?: number;
   };
   explanation: string;
+}
+
+export interface RecommendationsResponse {
+  context: ContextData;
+  recommendations: RecommendationResult[];
 }
 
 export async function getRecommendations(
@@ -63,8 +76,16 @@ export async function getRecommendations(
     }
   }
 
-  // 2. Baca bobot dari app_config jika ada
-  let weights: ScoreWeights = DEFAULT_WEIGHTS;
+  // 2. Ambil konteks cuaca & waktu makan
+  const context = await getContext(
+    query.lat ?? -7.2575,
+    query.lng ?? 112.7521,
+    query.demoCondition,
+    query.demoHour,
+  );
+
+  // Bobot default (0.35 selera, 0.20 cuaca, 0.15 waktu, 0.15 jarak, 0.15 budget)
+  let weights: ScoreWeights = context.weather.isFallback ? FALLBACK_WEIGHTS : DEFAULT_WEIGHTS;
   try {
     const configRow = await prisma.appConfig.findUnique({
       where: { key: 'recommendation_weights' },
@@ -72,13 +93,15 @@ export async function getRecommendations(
     if (configRow && typeof configRow.value === 'object' && configRow.value !== null) {
       const val = configRow.value as any;
       weights = {
-        taste: typeof val.taste === 'number' ? val.taste : DEFAULT_WEIGHTS.taste,
-        distance: typeof val.distance === 'number' ? val.distance : DEFAULT_WEIGHTS.distance,
-        budget: typeof val.budget === 'number' ? val.budget : DEFAULT_WEIGHTS.budget,
+        taste: typeof val.taste === 'number' ? val.taste : weights.taste,
+        distance: typeof val.distance === 'number' ? val.distance : weights.distance,
+        budget: typeof val.budget === 'number' ? val.budget : weights.budget,
+        weather: typeof val.weather === 'number' ? val.weather : weights.weather,
+        time: typeof val.time === 'number' ? val.time : weights.time,
       };
     }
   } catch (_) {
-    // Gunakan DEFAULT_WEIGHTS jika config belum ada
+    // Gunakan bobot default
   }
 
   // 3. Ambil seluruh tempat kuliner terverifikasi
@@ -122,9 +145,17 @@ export async function getRecommendations(
       userBudgetMin,
       userBudgetMax,
     );
+    const weatherScore = calculateWeatherScore(place, context.weather.condition);
+    const timeScore = calculateTimeScore(place, context.mealTime);
 
     const finalScore = calculateFinalScore(
-      { taste: tasteScore, distance: distanceScore, budget: budgetScore },
+      {
+        taste: tasteScore,
+        distance: distanceScore,
+        budget: budgetScore,
+        weather: weatherScore,
+        time: timeScore,
+      },
       weights,
     );
 
@@ -133,6 +164,10 @@ export async function getRecommendations(
       tasteScore,
       distanceScore,
       budgetScore,
+      weatherScore,
+      timeScore,
+      weatherCondition: context.weather.condition,
+      mealTime: context.mealTime,
       distanceKm: distance,
       priceMin: place.priceMin,
       priceMax: place.priceMax,
@@ -150,6 +185,8 @@ export async function getRecommendations(
         taste: Math.round(tasteScore * 1000) / 1000,
         distance: Math.round(distanceScore * 1000) / 1000,
         budget: Math.round(budgetScore * 1000) / 1000,
+        weather: Math.round(weatherScore * 1000) / 1000,
+        time: Math.round(timeScore * 1000) / 1000,
       },
       explanation,
     });
@@ -169,6 +206,8 @@ export interface WhatToEatInput {
   lng?: number;
   radiusKm?: number;
   preference?: string;
+  demoCondition?: string;
+  demoHour?: number;
 }
 
 /**
@@ -185,6 +224,8 @@ export async function getWhatToEat(input: WhatToEatInput): Promise<Recommendatio
     budget: budgetPerPerson,
     radiusKm: input.radiusKm || 10,
     limit: 15,
+    demoCondition: input.demoCondition,
+    demoHour: input.demoHour,
   });
 
   // Jika ada preferensi cepat (misal: 'kuah', 'pedas', 'manis', 'camilan', atau masakan tertentu)
@@ -221,6 +262,8 @@ export interface RandomRecommendationInput {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  demoCondition?: string;
+  demoHour?: number;
 }
 
 /**
@@ -239,6 +282,8 @@ export async function getRandomRecommendation(
     budget: budgetPerPerson,
     radiusKm: input.radiusKm || 10,
     limit: 8,
+    demoCondition: input.demoCondition,
+    demoHour: input.demoHour,
   });
 
   if (candidates.length === 0) return null;

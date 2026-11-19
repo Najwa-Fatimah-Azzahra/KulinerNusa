@@ -4,6 +4,7 @@ import placesRouter from './modules/places/places.router';
 import favoritesRouter from './modules/favorites/favorites.router';
 import eventsRouter from './modules/events/events.router';
 import recommendationsRouter from './modules/recommendations/recommendations.router';
+import weatherRouter from './modules/weather/weather.router';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -82,8 +83,8 @@ app.use(`${BASE}/places`, placesRouter);
 app.use(`${BASE}/favorites`, favoritesRouter);
 app.use(`${BASE}/events`, eventsRouter);
 app.use(`${BASE}/recommendations`, recommendationsRouter);
-// app.use(`${BASE}/weather`, weatherRouter);
-// app.use(`${BASE}/context`, weatherRouter);   // konteks cuaca + waktu
+app.use(`${BASE}/weather`, weatherRouter);
+app.use(`${BASE}/context`, weatherRouter);
 // app.use(`${BASE}/admin`, adminRouter);
 
 // ── 404 ──────────────────────────────────────────────────────────────

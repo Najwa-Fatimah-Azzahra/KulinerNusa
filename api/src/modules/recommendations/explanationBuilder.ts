@@ -11,21 +11,40 @@ export interface ExplanationInput {
   priceMin: number;
   priceMax: number;
   cuisine?: string[];
+  weatherCondition?: string;
+  mealTime?: string;
+  weatherScore?: number;
+  timeScore?: number;
 }
 
 export function buildExplanation(input: ExplanationInput): string {
   const reasons: string[] = [];
 
+  // Konteks Cuaca & Waktu (Diprioritaskan jika sangat relevan)
+  if (input.weatherCondition === 'RAIN' && (input.weatherScore ?? 0) >= 0.9) {
+    if (input.mealTime === 'siang') {
+      reasons.push('Hujan di jam makan siang, pas banget untuk hidangan berkuah hangat');
+    } else {
+      reasons.push('Cuaca hujan, sangat nikmat menikmati santapan hangat');
+    }
+  } else if (input.weatherCondition === 'HOT' && (input.weatherScore ?? 0) >= 0.9) {
+    reasons.push('Cuaca panas terik, pas untuk menikmati kesegaran');
+  } else if (input.mealTime === 'sarapan' && (input.timeScore ?? 0) >= 0.9) {
+    reasons.push('Menu sarapan lezat untuk mengawali harimu');
+  } else if (input.mealTime === 'malam' && (input.timeScore ?? 0) >= 0.9) {
+    reasons.push('Pilihan makan malam yang mantap');
+  }
+
   // 1. Selera
   if (input.tasteScore >= 0.75) {
     const cuisineTag = input.cuisine && input.cuisine.length > 0 ? input.cuisine[0] : null;
     if (cuisineTag) {
-      reasons.push(`Sangat cocok dengan selera ${cuisineTag} favoritmu`);
+      reasons.push(`sangat cocok dengan selera ${cuisineTag} favoritmu`);
     } else {
-      reasons.push('Sangat cocok dengan profil selera makananmu');
+      reasons.push('sangat cocok dengan profil selera makananmu');
     }
   } else if (input.tasteScore >= 0.6) {
-    reasons.push('Sesuai dengan preferensi kulinermu');
+    reasons.push('sesuai dengan preferensi kulinermu');
   }
 
   // 2. Jarak

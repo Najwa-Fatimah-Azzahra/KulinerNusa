@@ -19,6 +19,13 @@ router.get('/', optionalAuthenticate, async (req: Request, res: Response) => {
     const radiusKm = req.query.radiusKm ? parseFloat(req.query.radiusKm as string) : undefined;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
 
+    const demoCondition = (req.query.demoCondition as string) || (req.headers['x-demo-weather'] as string);
+    const demoHour = req.query.demoHour
+      ? parseInt(req.query.demoHour as string, 10)
+      : req.headers['x-demo-hour']
+      ? parseInt(req.headers['x-demo-hour'] as string, 10)
+      : undefined;
+
     const userId = (req as any).user?.id;
 
     const data = await getRecommendations({
@@ -28,6 +35,8 @@ router.get('/', optionalAuthenticate, async (req: Request, res: Response) => {
       budget,
       radiusKm,
       limit,
+      demoCondition,
+      demoHour,
     });
 
     res.json({

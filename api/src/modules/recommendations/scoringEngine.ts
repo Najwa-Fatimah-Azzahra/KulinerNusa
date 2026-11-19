@@ -17,12 +17,32 @@ export interface ScoreWeights {
   taste: number;
   distance: number;
   budget: number;
+  weather?: number;
+  time?: number;
 }
 
-export const DEFAULT_WEIGHTS: ScoreWeights = {
+export const BASE_WEIGHTS: ScoreWeights = {
   taste: 0.5,
   distance: 0.25,
   budget: 0.25,
+  weather: 0.0,
+  time: 0.0,
+};
+
+export const DEFAULT_WEIGHTS: ScoreWeights = {
+  taste: 0.35,
+  weather: 0.20,
+  time: 0.15,
+  distance: 0.15,
+  budget: 0.15,
+};
+
+export const FALLBACK_WEIGHTS: ScoreWeights = {
+  taste: 0.50,
+  weather: 0.00,
+  time: 0.20,
+  distance: 0.15,
+  budget: 0.15,
 };
 
 /**
@@ -89,19 +109,96 @@ export function calculateBudgetScore(
 }
 
 /**
- * Hitung Skor Akhir Gabungan
+ * Skor Cuaca (0.0 - 1.0):
+ * - Hujan/Mendung: kuah/hangat bernilai tinggi, dingin bernilai rendah
+ * - Panas (>= 32°C): dingin/minuman bernilai tinggi
+ * - Cerah/Normal: netral
+ */
+export function calculateWeatherScore(
+  place: { kuah?: boolean; hangat?: boolean; dingin?: boolean; type?: string },
+  condition: string,
+): number {
+  const cond = condition.toUpperCase();
+
+  if (cond === 'RAIN' || cond === 'CLOUDY') {
+    if (place.kuah || place.hangat) return 1.0;
+    if (place.dingin) return 0.3;
+    return 0.7;
+  }
+
+  if (cond === 'HOT') {
+    if (place.dingin || place.type === 'minuman') return 1.0;
+    if (place.kuah) return 0.5;
+    return 0.7;
+  }
+
+  return 0.75; // Cuaca netral/cerah
+}
+
+/**
+ * Skor Waktu Makan (0.0 - 1.0):
+ * - Cocokkan mealSarapan, mealSiang, mealMalam, mealCamilan dengan jam aktif
+ */
+export function calculateTimeScore(
+  place: {
+    mealSarapan?: boolean;
+    mealSiang?: boolean;
+    mealMalam?: boolean;
+    mealCamilan?: boolean;
+    type?: string;
+  },
+  mealTime: string,
+): number {
+  if (mealTime === 'sarapan' && place.mealSarapan) return 1.0;
+  if (mealTime === 'siang' && place.mealSiang) return 1.0;
+  if (mealTime === 'malam' && place.mealMalam) return 1.0;
+  if (mealTime === 'camilan' && (place.mealCamilan || place.type === 'camilan')) return 1.0;
+
+  // Jika tempat tidak memiliki tag waktu makan khusus, beri nilai default sedang
+  const hasAnyTag =
+    place.mealSarapan || place.mealSiang || place.mealMalam || place.mealCamilan;
+  if (!hasAnyTag) return 0.6;
+
+  return 0.3;
+}
+
+/**
+ * Hitung Skor Akhir Gabungan (Mendukung 5 faktor: Selera, Cuaca, Waktu, Jarak, Budget)
  */
 export function calculateFinalScore(
-  scores: { taste: number; distance: number; budget: number },
-  weights: ScoreWeights = DEFAULT_WEIGHTS,
+  scores: {
+    taste: number;
+    distance: number;
+    budget: number;
+    weather?: number;
+    time?: number;
+  },
+  weights?: ScoreWeights,
 ): number {
-  const totalWeight = weights.taste + weights.distance + weights.budget;
+  const effectiveWeights =
+    weights ??
+    (scores.weather !== undefined || scores.time !== undefined
+      ? DEFAULT_WEIGHTS
+      : BASE_WEIGHTS);
+
+  const wTaste = effectiveWeights.taste ?? 0.35;
+  const wDist = effectiveWeights.distance ?? 0.15;
+  const wBudget = effectiveWeights.budget ?? 0.15;
+  const wWeather = effectiveWeights.weather ?? 0;
+  const wTime = effectiveWeights.time ?? 0;
+
+  const sWeather = scores.weather ?? 0;
+  const sTime = scores.time ?? 0;
+
+  const totalWeight = wTaste + wDist + wBudget + wWeather + wTime;
   if (totalWeight <= 0) return 0;
 
   const finalScore =
-    (scores.taste * weights.taste +
-      scores.distance * weights.distance +
-      scores.budget * weights.budget) /
+    (scores.taste * wTaste +
+      scores.distance * wDist +
+      scores.budget * wBudget +
+      sWeather * wWeather +
+      sTime * wTime) /
     totalWeight;
 
   return Math.round(finalScore * 10000) / 10000;
