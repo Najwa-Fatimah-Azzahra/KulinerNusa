@@ -15,6 +15,7 @@ import '../features/detail/place_detail_screen.dart';
 import '../features/detail/favorites_screen.dart';
 import '../features/detail/history_screen.dart';
 import '../features/recommendation/what_to_eat_screen.dart';
+import '../features/review/review_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _AuthListenable(ref);
@@ -63,6 +64,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/favorites', name: 'favorites', builder: (_, __) => const FavoritesScreen()),
       GoRoute(path: '/history', name: 'history', builder: (_, __) => const HistoryScreen()),
       GoRoute(path: '/what-to-eat', name: 'what-to-eat', builder: (_, __) => const WhatToEatScreen()),
+      GoRoute(
+        path: '/review/:id',
+        name: 'review',
+        builder: (_, state) {
+          final placeId = state.pathParameters['id']!;
+          final placeName = (state.extra as String?) ?? 'Ulasan Tempat';
+          return ReviewScreen(placeId: placeId, placeName: placeName);
+        },
+      ),
       // TODO (Fitur 04-08): /explore, /what-to-eat, /place/:id
       // TODO (Fitur 10): /review/:placeId
       // TODO (Fitur 11): /taste-profile

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/place_model.dart';
+import '../../models/review_model.dart';
+import '../review/review_service.dart';
 import 'detail_service.dart';
 
 final _svcProvider = Provider<DetailService>((_) => DetailService());
@@ -55,9 +57,15 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _placeFuture = ref.read(_svcProvider).fetchPlace(widget.placeId);
+    _load();
     // Catat VIEW
     ref.read(_svcProvider).logEvent(widget.placeId, 'VIEW');
+  }
+
+  void _load() {
+    setState(() {
+      _placeFuture = ref.read(_svcProvider).fetchPlace(widget.placeId);
+    });
   }
 
   @override
@@ -85,20 +93,41 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             body: Center(child: Text('Gagal memuat: ${snap.error}')),
           );
         }
-        return _PlaceDetailView(place: snap.data!);
+        return _PlaceDetailView(place: snap.data!, onRefresh: _load);
       },
     );
   }
 }
 
-class _PlaceDetailView extends ConsumerWidget {
+class _PlaceDetailView extends ConsumerStatefulWidget {
   final PlaceModel place;
-  const _PlaceDetailView({required this.place});
+  final VoidCallback onRefresh;
+  const _PlaceDetailView({required this.place, required this.onRefresh});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favState = ref.watch(_favProvider(place.id));
-    final favNotifier = ref.read(_favProvider(place.id).notifier);
+  ConsumerState<_PlaceDetailView> createState() => _PlaceDetailViewState();
+}
+
+class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
+  final _reviewSvc = ReviewService();
+  late Future<List<ReviewModel>> _reviewsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReviews();
+  }
+
+  void _loadReviews() {
+    setState(() {
+      _reviewsFuture = _reviewSvc.getReviews(widget.place.id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final favState = ref.watch(_favProvider(widget.place.id));
+    final favNotifier = ref.read(_favProvider(widget.place.id).notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -112,7 +141,7 @@ class _PlaceDetailView extends ConsumerWidget {
             }
           },
         ),
-        title: Text(place.name, overflow: TextOverflow.ellipsis),
+        title: Text(widget.place.name, overflow: TextOverflow.ellipsis),
         actions: [
           favState.when(
             loading: () => const Padding(
@@ -130,7 +159,7 @@ class _PlaceDetailView extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.flag_outlined),
             tooltip: 'Laporkan',
-            onPressed: () => _showReportDialog(context, ref),
+            onPressed: () => _showReportDialog(context),
           ),
         ],
       ),
@@ -143,21 +172,21 @@ class _PlaceDetailView extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: place.isOpen ? Colors.green : Colors.grey,
+                  color: widget.place.isOpen ? Colors.green : Colors.grey,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  place.isOpen ? 'Buka' : 'Tutup',
+                  widget.place.isOpen ? 'Buka' : 'Tutup',
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
               ),
-              if (place.openTime != null) ...[
+              if (widget.place.openTime != null) ...[
                 const SizedBox(width: 8),
-                Text('${place.openTime} – ${place.closeTime ?? '?'}',
+                Text('${widget.place.openTime} – ${widget.place.closeTime ?? '?'}',
                     style: const TextStyle(fontSize: 13)),
               ],
               const Spacer(),
-              if (place.halal)
+              if (widget.place.halal)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -171,32 +200,32 @@ class _PlaceDetailView extends ConsumerWidget {
           const SizedBox(height: 12),
 
           // ── Info ─────────────────────────────────────────────────
-          _InfoRow(Icons.location_on_outlined, place.address),
-          _InfoRow(Icons.location_city, '${place.city} • ${place.type}'),
+          _InfoRow(Icons.location_on_outlined, widget.place.address),
+          _InfoRow(Icons.location_city, '${widget.place.city} • ${widget.place.type}'),
           _InfoRow(Icons.attach_money,
-              '${place.priceRangeFormatted} (${place.priceMin.toString()} – ${place.priceMax.toString()})'),
-          if (place.ratingAvg > 0)
+              '${widget.place.priceRangeFormatted} (${widget.place.priceMin.toString()} – ${widget.place.priceMax.toString()})'),
+          if (widget.place.ratingAvg > 0)
             _InfoRow(Icons.star_rate_rounded,
-                '${place.ratingAvg.toStringAsFixed(1)} ⭐ (${place.ratingCount} ulasan)'),
+                '${widget.place.ratingAvg.toStringAsFixed(1)} ⭐ (${widget.place.ratingCount} ulasan)'),
 
           // ── Masakan / Tag ────────────────────────────────────────
-          if (place.cuisine.isNotEmpty) ...[
+          if (widget.place.cuisine.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 6,
               runSpacing: 4,
-              children: place.cuisine
+              children: widget.place.cuisine
                   .map((c) => Chip(label: Text(c), padding: EdgeInsets.zero))
                   .toList(),
             ),
           ],
 
           // ── Menu Andalan ─────────────────────────────────────────
-          if (place.signatureMenu.isNotEmpty) ...[
+          if (widget.place.signatureMenu.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text('Menu Andalan', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 6),
-            ...place.signatureMenu.map((m) => Padding(
+            ...widget.place.signatureMenu.map((m) => Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Row(children: [
                     const Icon(Icons.restaurant_menu, size: 16),
@@ -212,7 +241,7 @@ class _PlaceDetailView extends ConsumerWidget {
             icon: const Icon(Icons.map_outlined),
             label: const Text('Buka Rute di Maps'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-            onPressed: () => _openRoute(context, ref),
+            onPressed: () => _openRoute(context),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -221,17 +250,203 @@ class _PlaceDetailView extends ConsumerWidget {
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             onPressed: () => _openGoFood(context),
           ),
+
+          const Divider(height: 36),
+
+          // ── Ulasan & Penilaian ──────────────────────────────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Ulasan (${widget.place.ratingCount})',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.rate_review_outlined, size: 18),
+                label: const Text('Tulis Ulasan'),
+                onPressed: () async {
+                  final result = await context.push<bool>(
+                    '/review/${widget.place.id}',
+                    extra: widget.place.name,
+                  );
+                  if (result == true) {
+                    widget.onRefresh();
+                    _loadReviews();
+                  }
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<ReviewModel>>(
+            future: _reviewsFuture,
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+                );
+              }
+              final reviews = snap.data ?? [];
+              if (reviews.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      'Belum ada ulasan. Jadilah yang pertama mengulas!',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                );
+              }
+              return Column(
+                children: reviews.map((r) => _buildReviewCard(r)).toList(),
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  Future<void> _openRoute(BuildContext context, WidgetRef ref) async {
+  Widget _buildReviewCard(ReviewModel review) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  child: Text(
+                    review.userName.isNotEmpty ? review.userName[0].toUpperCase() : 'U',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(review.userName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Row(
+                        children: List.generate(
+                          5,
+                          (i) => Icon(
+                            i < review.rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                            size: 16,
+                            color: Colors.amber,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  tooltip: 'Laporkan Ulasan',
+                  onPressed: () => _showReportReviewDialog(review.id),
+                ),
+              ],
+            ),
+            if (review.comment != null && review.comment!.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(review.comment!),
+            ],
+            if (review.photos.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 72,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: review.photos.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final photo = review.photos[idx];
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        photo.fullUrl,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 72,
+                          height: 72,
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showReportReviewDialog(String reviewId) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Laporkan Ulasan'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            hintText: 'Alasan: spam, kata kasar, tidak pantas...',
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(
+            onPressed: () async {
+              if (ctrl.text.trim().isEmpty) return;
+              Navigator.pop(ctx);
+              try {
+                await _reviewSvc.reportReview(reviewId, ctrl.text.trim());
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Laporan ulasan terkirim')),
+                  );
+                }
+              } catch (_) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Gagal mengirim laporan')),
+                  );
+                }
+              }
+            },
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openRoute(BuildContext context) async {
     final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}');
+        'https://www.google.com/maps/dir/?api=1&destination=${widget.place.lat},${widget.place.lng}');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-      ref.read(_svcProvider).logEvent(place.id, 'ROUTE_OPENED');
+      ref.read(_svcProvider).logEvent(widget.place.id, 'ROUTE_OPENED');
     } else {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -242,14 +457,14 @@ class _PlaceDetailView extends ConsumerWidget {
   }
 
   Future<void> _openGoFood(BuildContext context) async {
-    final q = Uri.encodeComponent(place.name);
+    final q = Uri.encodeComponent(widget.place.name);
     final uri = Uri.parse('https://gofood.co.id/surabaya/restaurants?search=$q');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
-  void _showReportDialog(BuildContext context, WidgetRef ref) {
+  void _showReportDialog(BuildContext context) {
     final ctrl = TextEditingController();
     showDialog(
       context: context,
@@ -270,7 +485,7 @@ class _PlaceDetailView extends ConsumerWidget {
               if (ctrl.text.trim().isEmpty) return;
               Navigator.pop(ctx);
               try {
-                await ref.read(_svcProvider).reportPlace(place.id, ctrl.text.trim());
+                await ref.read(_svcProvider).reportPlace(widget.place.id, ctrl.text.trim());
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Laporan terkirim, terima kasih')),
