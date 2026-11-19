@@ -44,38 +44,43 @@ class PlaceModel {
   });
 
   factory PlaceModel.fromJson(Map<String, dynamic> json) {
-    final rawPhotos = json['photos'] as List<dynamic>? ?? [];
+    // Dukung format yang dibungkus { data: { ... } } atau langsung { ... }
+    final map = (json.containsKey('data') && json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
+
+    final rawPhotos = map['photos'] as List<dynamic>? ?? [];
     final photoList = rawPhotos
-        .map((p) => (p as Map<String, dynamic>)['url'] as String? ?? '')
+        .map((p) => p is Map<String, dynamic> ? (p['url'] as String? ?? '') : p.toString())
         .where((u) => u.isNotEmpty)
         .toList();
 
     return PlaceModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      address: json['address'] as String,
-      city: json['city'] as String,
-      lat: (json['lat'] as num).toDouble(),
-      lng: (json['lng'] as num).toDouble(),
-      type: json['type'] as String,
-      cuisine: (json['cuisine'] as List<dynamic>?)
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      description: map['description'] as String?,
+      address: (map['address'] ?? '').toString(),
+      city: (map['city'] ?? '').toString(),
+      lat: (map['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (map['lng'] as num?)?.toDouble() ?? 0.0,
+      type: (map['type'] ?? '').toString(),
+      cuisine: (map['cuisine'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [],
-      signatureMenu: (json['signatureMenu'] as List<dynamic>?)
+      signatureMenu: (map['signatureMenu'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [],
-      priceMin: (json['priceMin'] as num?)?.toInt() ?? 0,
-      priceMax: (json['priceMax'] as num?)?.toInt() ?? 0,
-      halal: json['halal'] as bool? ?? true,
-      ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 0.0,
-      ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
-      openTime: json['openTime'] as String?,
-      closeTime: json['closeTime'] as String?,
-      isOpen: json['isOpen'] as bool? ?? true,
-      distanceKm: (json['distanceKm'] as num?)?.toDouble(),
+      priceMin: (map['priceMin'] as num?)?.toInt() ?? 0,
+      priceMax: (map['priceMax'] as num?)?.toInt() ?? 0,
+      halal: map['halal'] as bool? ?? true,
+      ratingAvg: (map['ratingAvg'] as num?)?.toDouble() ?? 0.0,
+      ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
+      openTime: map['openTime'] as String?,
+      closeTime: map['closeTime'] as String?,
+      isOpen: map['isOpen'] as bool? ?? true,
+      distanceKm: (map['distanceKm'] as num?)?.toDouble(),
       photoUrls: photoList,
     );
   }
