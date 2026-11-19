@@ -10,6 +10,7 @@ import '../features/home/home_screen.dart';
 import '../features/onboarding/onboarding_controller.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/explore/explore_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _AuthListenable(ref);
@@ -49,6 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', name: 'onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/home', name: 'home', builder: (_, __) => const HomeScreen()),
       GoRoute(path: '/profile', name: 'profile', builder: (_, __) => const ProfileScreen()),
+      GoRoute(path: '/explore', name: 'explore', builder: (_, __) => const ExploreScreen()),
       // TODO (Fitur 04-08): /explore, /what-to-eat, /place/:id
       // TODO (Fitur 10): /review/:placeId
       // TODO (Fitur 11): /taste-profile

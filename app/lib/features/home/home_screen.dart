@@ -56,6 +56,15 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 32),
               FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                ),
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Jelajah Peta Kuliner', style: TextStyle(fontSize: 16)),
+                onPressed: () => context.push('/explore'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
                 icon: const Icon(Icons.tune),
                 label: const Text('Profil & Preferensi'),
                 onPressed: () => context.push('/profile'),
