@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../models/place_model.dart';
 import '../auth/auth_controller.dart';
 import 'admin_service.dart';
+import 'import_places_screen.dart';
 
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -413,83 +414,143 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
+  Future<void> _openImportScreen() async {
+    final imported = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const ImportPlacesScreen()),
+    );
+    if (imported == true) {
+      _loadAll();
+    }
+  }
+
   // ── Tab 2: Verifikasi Tempat ────────────────────────────────────────────────
   Widget _buildPendingTab() {
-    if (_pendingPlaces.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle_outline, size: 64, color: Colors.green.shade400),
-            const SizedBox(height: 12),
-            const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('Tidak ada antrean tempat baru dari pengguna saat ini.', style: TextStyle(color: Colors.grey)),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
+    return ListView(
       padding: const EdgeInsets.all(16),
-      itemCount: _pendingPlaces.length,
-      itemBuilder: (_, idx) {
-        final p = _pendingPlaces[idx];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          elevation: 0.5,
+      children: [
+        // Banner Import Google Places
+        Card(
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.orange.shade200),
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: Colors.blue.shade200),
           ),
+          color: Colors.blue.shade50.withValues(alpha: 0.5),
           child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
-                      child: const Text('PENDING', style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+                Icon(Icons.cloud_download, color: Colors.blue.shade700, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Import Tempat Otomatis', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      const SizedBox(height: 2),
+                      Text('Tarik data kuliner via Google Places API', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text('${p.city} • ${p.address}', style: const TextStyle(fontSize: 13, color: Colors.black87)),
-                Text('Kisaran Harga: ${p.priceRangeFormatted}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                if (p.signatureMenu.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text('Menu: ${p.signatureMenu.join(', ')}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-                ],
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.close, color: Colors.red, size: 16),
-                      label: const Text('Tolak', style: TextStyle(color: Colors.red)),
-                      onPressed: () => _rejectPlace(p.id),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      icon: const Icon(Icons.check, size: 16),
-                      label: const Text('Verifikasi & Terbitkan'),
-                      style: FilledButton.styleFrom(backgroundColor: Colors.green),
-                      onPressed: () => _verifyPlace(p.id),
-                    ),
-                  ],
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.add, size: 14),
+                  label: const Text('Import', style: TextStyle(fontSize: 12)),
+                  onPressed: _openImportScreen,
                 ),
               ],
             ),
           ),
-        );
-      },
+        ),
+
+        if (_pendingPlaces.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline, size: 64, color: Colors.green.shade400),
+                  const SizedBox(height: 12),
+                  const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  const Text('Tidak ada antrean tempat baru dari pengguna saat ini.', style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            ),
+          )
+        else
+          ..._pendingPlaces.map((p) {
+            final isGoogle = p.source == 'GOOGLE_PLACES';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              elevation: 0.5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: isGoogle ? Colors.blue.shade200 : Colors.orange.shade200),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        ),
+                        Row(
+                          children: [
+                            if (isGoogle) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(6)),
+                                child: const Text('GOOGLE', style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
+                              child: const Text('PENDING', style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('${p.city} • ${p.address}', style: const TextStyle(fontSize: 13, color: Colors.black87)),
+                    Text('Kisaran Harga: ${p.priceRangeFormatted}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    if (p.signatureMenu.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('Menu: ${p.signatureMenu.join(', ')}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.close, color: Colors.red, size: 16),
+                          label: const Text('Tolak', style: TextStyle(color: Colors.red)),
+                          onPressed: () => _rejectPlace(p.id),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          icon: const Icon(Icons.check, size: 16),
+                          label: const Text('Verifikasi & Terbitkan'),
+                          style: FilledButton.styleFrom(backgroundColor: Colors.green),
+                          onPressed: () => _verifyPlace(p.id),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
     );
   }
 
@@ -908,6 +969,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       appBar: AppBar(
         title: Text(_currentTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
+          if (_currentIndex == 2)
+            IconButton(
+              icon: const Icon(Icons.cloud_download_outlined),
+              tooltip: 'Import dari Google Places',
+              onPressed: _openImportScreen,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Segarkan Data',

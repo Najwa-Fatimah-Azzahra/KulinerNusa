@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../config/database';
 import { authenticate, requireRole } from '../../middleware/authenticate';
+import { previewImport, commitImport, ImportPreviewItem } from './placesImport.service';
 
 const router = Router();
 
@@ -358,6 +359,122 @@ router.put('/config', async (req: Request, res: Response, next: NextFunction) =>
     }
 
     res.json({ success: true, message: 'Konfigurasi berhasil disimpan' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /admin/import/places-api (preview & commit) ───────────────────────────
+// Body: { city, keywords, mode: "preview" | "commit", selectedItems? }
+router.post('/import/places-api', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { city, keywords, mode, selectedItems } = req.body as {
+      city?: string;
+      keywords?: string[];
+      mode?: 'preview' | 'commit';
+      selectedItems?: ImportPreviewItem[];
+    };
+
+    if (!city || typeof city !== 'string') {
+      res.status(400).json({ success: false, error: { message: 'city wajib diisi' } });
+      return;
+    }
+    if (!Array.isArray(keywords) || keywords.length === 0) {
+      res.status(400).json({ success: false, error: { message: 'keywords wajib diisi (array)' } });
+      return;
+    }
+
+    // ── Mode PREVIEW ────────────────────────────────────────────────────────
+    if (!mode || mode === 'preview') {
+      const apiKey = process.env.GOOGLE_PLACES_API_KEY ?? '';
+      if (!apiKey) {
+        res.status(503).json({
+          success: false,
+          error: { message: 'GOOGLE_PLACES_API_KEY belum dikonfigurasi di server' },
+        });
+        return;
+      }
+
+      const items = await previewImport(apiKey, city, keywords);
+      res.json({
+        success: true,
+        data: {
+          total: items.length,
+          new: items.filter((i) => !i.isDuplicate).length,
+          duplicates: items.filter((i) => i.isDuplicate).length,
+          items,
+        },
+        message: `Preview: ${items.length} tempat ditemukan, ${items.filter((i) => i.isDuplicate).length} duplikat`,
+      });
+      return;
+    }
+
+    // ── Mode COMMIT ─────────────────────────────────────────────────────────
+    if (mode === 'commit') {
+      if (!Array.isArray(selectedItems) || selectedItems.length === 0) {
+        res.status(400).json({
+          success: false,
+          error: { message: 'selectedItems wajib diisi untuk mode commit' },
+        });
+        return;
+      }
+
+      // Batas keamanan: maks 50 item per commit
+      if (selectedItems.length > 50) {
+        res.status(400).json({
+          success: false,
+          error: { message: 'Maksimal 50 tempat per sesi import' },
+        });
+        return;
+      }
+
+      const adminId = (req as any).user.id;
+      const result = await commitImport(adminId, city, keywords, selectedItems);
+
+      res.json({
+        success: true,
+        data: result,
+        message: `Import selesai: ${result.imported} tempat diimpor, ${result.skipped} duplikat dilewati`,
+      });
+      return;
+    }
+
+    res.status(400).json({ success: false, error: { message: 'mode harus preview atau commit' } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── GET /admin/import/queue ───────────────────────────────────────────────────
+// Antrean: tempat dari Google Places yang belum diverifikasi/ditag admin
+router.get('/import/queue', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const places = await prisma.place.findMany({
+      where: { source: 'GOOGLE_PLACES', status: 'PENDING' },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        city: true,
+        lat: true,
+        lng: true,
+        googlePlaceId: true,
+        type: true,
+        status: true,
+        taggedByAdmin: true,
+        lastSyncedAt: true,
+        createdAt: true,
+        priceMin: true,
+        priceMax: true,
+      },
+    });
+    res.json({
+      success: true,
+      data: places,
+      message: `${places.length} tempat menunggu di antrean`,
+    });
   } catch (err) {
     next(err);
   }

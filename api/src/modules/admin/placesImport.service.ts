@@ -1,0 +1,280 @@
+/**
+ * placesImport.service.ts
+ * Fitur 13: Import tempat dari Google Places API (Text Search v1)
+ *
+ * Strategi:
+ * - Gunakan Google Places API v1 (New) Text Search dengan field mask minimal
+ * - Mode "preview" → kembalikan hasil tanpa simpan
+ * - Mode "commit"  → simpan yang dipilih, skip duplikat
+ * - Deteksi duplikat: googlePlaceId EXACT, atau nama mirip + jarak < 50m
+ * - Simpan sebagai source=GOOGLE_PLACES, status=PENDING, taggedByAdmin=false
+ * - Usulan tag otomatis dari kata kunci (pedas, manis, gurih, dll.)
+ * - TIDAK menyimpan foto atau ulasan Google
+ */
+
+import { prisma } from '../../config/database';
+
+// ── Tipe ─────────────────────────────────────────────────────────────────────
+
+export interface GooglePlaceRaw {
+  id: string;             // Google Place ID
+  displayName: { text: string; languageCode: string };
+  formattedAddress: string;
+  location: { latitude: number; longitude: number };
+  types?: string[];
+  priceLevel?: string;    // PRICE_LEVEL_INEXPENSIVE, etc.
+  rating?: number;
+  userRatingCount?: number;
+  primaryTypeDisplayName?: { text: string };
+}
+
+export interface ImportPreviewItem {
+  googlePlaceId: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  types: string[];
+  priceLevel: string | null;
+  googleRating: number | null;
+  isDuplicate: boolean;    // sudah ada di DB
+  suggestedTags: string[]; // usulan dari kata kunci
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  ids: string[];           // ID baris yang baru dibuat
+}
+
+// ── Helper: harga estimasi dari priceLevel ────────────────────────────────────
+
+function priceLevelToRange(level?: string): { min: number; max: number } {
+  switch (level) {
+    case 'PRICE_LEVEL_FREE':         return { min: 0,     max: 0 };
+    case 'PRICE_LEVEL_INEXPENSIVE':  return { min: 5000,  max: 25000 };
+    case 'PRICE_LEVEL_MODERATE':     return { min: 25000, max: 75000 };
+    case 'PRICE_LEVEL_EXPENSIVE':    return { min: 75000, max: 200000 };
+    case 'PRICE_LEVEL_VERY_EXPENSIVE': return { min: 200000, max: 500000 };
+    default:                         return { min: 10000, max: 50000 };
+  }
+}
+
+// ── Helper: jarak Haversine (meter) ──────────────────────────────────────────
+
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ── Helper: usulan tag dari kata kunci & tipe ─────────────────────────────────
+
+export function suggestTags(keywords: string[], types: string[]): string[] {
+  // Pecah semua kata jadi token lowercase
+  const text = [...keywords, ...types].join(' ').toLowerCase();
+  const words = text.split(/[\s_,-]+/);
+  const tags: string[] = [];
+
+  const hasWord = (...targets: string[]) => targets.some((t) => words.includes(t) || words.some((w) => w.startsWith(t)));
+
+  if (hasWord('pedas', 'sambal', 'rica', 'cabe', 'cabai')) tags.push('pedas');
+  if (hasWord('manis', 'dessert', 'kue', 'roti')) tags.push('manis');
+  if (hasWord('gurih', 'rawon', 'soto', 'asin', 'nasi', 'bebek', 'ayam')) tags.push('gurih');
+  if (hasWord('kuah', 'soto', 'rawon', 'bakso', 'sup', 'soup', 'gulai')) tags.push('kuah');
+  if (hasWord('es', 'ice', 'dingin', 'gelato')) tags.push('dingin');
+  if (hasWord('hangat', 'panas', 'hot', 'warm')) tags.push('hangat');
+  if (hasWord('berat', 'nasi', 'rawon', 'soto', 'bebek', 'ayam', 'mie', 'meal')) tags.push('berat');
+  if (hasWord('camilan', 'snack', 'ringan', 'kue', 'gorengan')) tags.push('ringan');
+
+  return [...new Set(tags)];
+}
+
+// ── Helper: deteksi duplikat di DB ────────────────────────────────────────────
+
+async function isDuplicate(googlePlaceId: string, lat: number, lng: number, name: string): Promise<boolean> {
+  // 1. Cek exact googlePlaceId
+  const byId = await prisma.place.findUnique({ where: { googlePlaceId } });
+  if (byId) return true;
+
+  // 2. Cek proximity: nama mirip (case-insensitive contains) + jarak < 50m
+  const nearby = await prisma.place.findMany({
+    where: {
+      lat: { gte: lat - 0.001, lte: lat + 0.001 },
+      lng: { gte: lng - 0.001, lte: lng + 0.001 },
+    },
+    select: { name: true, lat: true, lng: true },
+  });
+
+  for (const p of nearby) {
+    const dist = haversineMeters(lat, lng, p.lat, p.lng);
+    const nameLower = name.toLowerCase();
+    const dbNameLower = p.name.toLowerCase();
+    if (dist < 50 && (nameLower.includes(dbNameLower) || dbNameLower.includes(nameLower))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// ── Fetch ke Google Places API v1 (Text Search) ───────────────────────────────
+
+const PLACES_API_BASE = 'https://places.googleapis.com/v1/places:searchText';
+const FIELD_MASK = [
+  'places.id',
+  'places.displayName',
+  'places.formattedAddress',
+  'places.location',
+  'places.types',
+  'places.priceLevel',
+  'places.rating',
+  'places.userRatingCount',
+  'places.primaryTypeDisplayName',
+].join(',');
+
+async function fetchPlacesPage(
+  apiKey: string,
+  textQuery: string,
+  pageToken?: string,
+): Promise<{ places: GooglePlaceRaw[]; nextPageToken?: string }> {
+  const body: Record<string, any> = { textQuery, maxResultCount: 20 };
+  if (pageToken) body.pageToken = pageToken;
+
+  const res = await fetch(PLACES_API_BASE, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': FIELD_MASK,
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Google Places API error ${res.status}: ${text}`);
+  }
+
+  const json = (await res.json()) as { places?: GooglePlaceRaw[]; nextPageToken?: string };
+  return { places: json.places ?? [], nextPageToken: json.nextPageToken };
+}
+
+// ── Service: Preview ──────────────────────────────────────────────────────────
+
+/**
+ * Ambil hasil dari Google Places API + tandai duplikat, tapi TIDAK simpan ke DB.
+ * Batas: maks 2 halaman (40 tempat) per sesi untuk hemat kuota.
+ */
+export async function previewImport(
+  apiKey: string,
+  city: string,
+  keywords: string[],
+): Promise<ImportPreviewItem[]> {
+  const textQuery = `${keywords.join(' ')} ${city}`;
+  const items: ImportPreviewItem[] = [];
+
+  let pageToken: string | undefined;
+  let pages = 0;
+  const MAX_PAGES = 2;
+
+  do {
+    const { places, nextPageToken } = await fetchPlacesPage(apiKey, textQuery, pageToken);
+    pageToken = nextPageToken;
+    pages++;
+
+    for (const p of places) {
+      const lat = p.location.latitude;
+      const lng = p.location.longitude;
+      const dup = await isDuplicate(p.id, lat, lng, p.displayName.text);
+      items.push({
+        googlePlaceId: p.id,
+        name: p.displayName.text,
+        address: p.formattedAddress,
+        lat,
+        lng,
+        types: p.types ?? [],
+        priceLevel: p.priceLevel ?? null,
+        googleRating: p.rating ?? null,
+        isDuplicate: dup,
+        suggestedTags: suggestTags(keywords, p.types ?? []),
+      });
+    }
+  } while (pageToken && pages < MAX_PAGES);
+
+  return items;
+}
+
+// ── Service: Commit ───────────────────────────────────────────────────────────
+
+/**
+ * Simpan tempat yang dipilih admin ke DB.
+ * googlePlaceIds yang sudah ada akan di-skip (tidak error).
+ */
+export async function commitImport(
+  adminId: string,
+  city: string,
+  keywords: string[],
+  selectedItems: ImportPreviewItem[],
+): Promise<ImportResult> {
+  let imported = 0;
+  let skipped = 0;
+  const ids: string[] = [];
+
+  for (const item of selectedItems) {
+    // Cek duplikat sekali lagi saat commit (bisa saja race condition)
+    const dup = await isDuplicate(item.googlePlaceId, item.lat, item.lng, item.name);
+    if (dup) {
+      skipped++;
+      continue;
+    }
+
+    const { min: priceMin, max: priceMax } = priceLevelToRange(item.priceLevel ?? undefined);
+
+    // Inferensi type dari types Google
+    let type: 'makanan_berat' | 'camilan' | 'minuman' = 'makanan_berat';
+    const typesLower = item.types.map((t) => t.toLowerCase()).join(' ');
+    if (typesLower.includes('cafe') || typesLower.includes('bar') || typesLower.includes('beverage')) {
+      type = 'minuman';
+    } else if (typesLower.includes('bakery') || typesLower.includes('dessert') || typesLower.includes('ice_cream')) {
+      type = 'camilan';
+    }
+
+    const place = await prisma.place.create({
+      data: {
+        name: item.name,
+        address: item.address,
+        city,
+        lat: item.lat,
+        lng: item.lng,
+        googlePlaceId: item.googlePlaceId,
+        type,
+        source: 'GOOGLE_PLACES',
+        status: 'PENDING',
+        taggedByAdmin: false,
+        lastSyncedAt: new Date(),
+        priceMin,
+        priceMax,
+        // Usulan tag: set boolean hints, admin konfirmasi lewat PATCH /places/:id/tags
+        kuah: item.suggestedTags.includes('kuah'),
+        dingin: item.suggestedTags.includes('dingin'),
+        hangat: item.suggestedTags.includes('hangat'),
+        berat: item.suggestedTags.includes('berat'),
+        ringan: item.suggestedTags.includes('ringan'),
+        createdById: adminId,
+      },
+      select: { id: true },
+    });
+
+    ids.push(place.id);
+    imported++;
+  }
+
+  return { imported, skipped, ids };
+}

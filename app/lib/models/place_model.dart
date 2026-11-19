@@ -25,6 +25,7 @@ class PlaceModel {
   final bool kuah;
   final bool hangat;
   final bool dingin;
+  final String? source;
 
   const PlaceModel({
     required this.id,
@@ -53,6 +54,7 @@ class PlaceModel {
     this.kuah = false,
     this.hangat = true,
     this.dingin = false,
+    this.source,
   });
 
   factory PlaceModel.fromJson(Map<String, dynamic> json) {
@@ -100,6 +102,7 @@ class PlaceModel {
       kuah: map['kuah'] as bool? ?? false,
       hangat: map['hangat'] as bool? ?? true,
       dingin: map['dingin'] as bool? ?? false,
+      source: map['source']?.toString(),
     );
   }
 

@@ -86,4 +86,47 @@ class AdminService {
   Future<void> updateUserRole(String id, String role) async {
     await _dio.patch('/admin/users/$id/role', data: {'role': role});
   }
+
+  // ── Fitur 13: Import Google Places API ──────────────────────────────────────
+
+  Future<Map<String, dynamic>> previewImportPlaces({
+    required String city,
+    required List<String> keywords,
+  }) async {
+    final res = await _dio.post('/admin/import/places-api', data: {
+      'city': city,
+      'keywords': keywords,
+      'mode': 'preview',
+    });
+    final raw = res.data;
+    return (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> commitImportPlaces({
+    required String city,
+    required List<String> keywords,
+    required List<Map<String, dynamic>> selectedItems,
+  }) async {
+    final res = await _dio.post('/admin/import/places-api', data: {
+      'city': city,
+      'keywords': keywords,
+      'mode': 'commit',
+      'selectedItems': selectedItems,
+    });
+    final raw = res.data;
+    return (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? raw['data'] as Map<String, dynamic>
+        : raw as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> getImportQueue() async {
+    final res = await _dio.get('/admin/import/queue');
+    final raw = res.data;
+    final list = (raw is Map<String, dynamic> && raw.containsKey('data'))
+        ? (raw['data'] as List<dynamic>? ?? [])
+        : (raw as List<dynamic>? ?? []);
+    return list.cast<Map<String, dynamic>>();
+  }
 }
