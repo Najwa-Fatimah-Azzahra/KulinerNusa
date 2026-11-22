@@ -211,6 +211,50 @@ export async function previewImport(
   return items;
 }
 
+// ── Service: Preview Mock (Simulasi Demo bila tanpa API Key) ───────────────────
+
+export async function getMockPreview(city: string, keywords: string[]): Promise<ImportPreviewItem[]> {
+  const kw = keywords.join(' ');
+  const cityCoords: Record<string, { lat: number; lng: number }> = {
+    Surabaya: { lat: -7.2575, lng: 112.7521 },
+    Sidoarjo: { lat: -7.4478, lng: 112.7183 },
+    Gresik: { lat: -7.1566, lng: 112.6555 },
+  };
+  const base = cityCoords[city] ?? cityCoords['Surabaya'];
+
+  const templates = [
+    { suffix: 'Asli Warisan', road: 'Jl. Pemuda No. 12', rating: 4.7, price: 'PRICE_LEVEL_INEXPENSIVE' },
+    { suffix: 'Khas Legendaris', road: 'Jl. Basuki Rahmat No. 45', rating: 4.8, price: 'PRICE_LEVEL_MODERATE' },
+    { suffix: 'Spesial Sedap Mantap', road: 'Jl. Raya Darmo No. 88', rating: 4.5, price: 'PRICE_LEVEL_INEXPENSIVE' },
+    { suffix: 'Pojok Rasa Tradisional', road: 'Jl. Pahlawan No. 23', rating: 4.6, price: 'PRICE_LEVEL_INEXPENSIVE' },
+  ];
+
+  const items: ImportPreviewItem[] = [];
+  for (let i = 0; i < templates.length; i++) {
+    const t = templates[i];
+    const name = `${kw.charAt(0).toUpperCase() + kw.slice(1)} ${t.suffix} ${city}`;
+    const id = `mock_place_${city.toLowerCase()}_${kw.replace(/\s+/g, '_')}_${i + 1}`;
+    const lat = base.lat + (i * 0.005) - 0.01;
+    const lng = base.lng + (i * 0.005) - 0.01;
+    const dup = await isDuplicate(id, lat, lng, name);
+
+    items.push({
+      googlePlaceId: id,
+      name,
+      address: `${t.road}, ${city}`,
+      lat,
+      lng,
+      types: ['restaurant', 'food', 'point_of_interest'],
+      priceLevel: t.price,
+      googleRating: t.rating,
+      isDuplicate: dup,
+      suggestedTags: suggestTags(keywords, ['restaurant']),
+    });
+  }
+
+  return items;
+}
+
 // ── Service: Commit ───────────────────────────────────────────────────────────
 
 /**

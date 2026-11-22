@@ -17,6 +17,7 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
 
   bool _loadingPreview = false;
   bool _committing = false;
+  bool _isDemoMode = false;
   String? _errorMessage;
 
   List<Map<String, dynamic>> _items = [];
@@ -28,7 +29,7 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchPreview() async {
+  Future<void> _fetchPreview({bool demo = false}) async {
     final keyword = _keywordController.text.trim();
     if (keyword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -42,18 +43,21 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
       _errorMessage = null;
       _items = [];
       _selectedPlaceIds.clear();
+      _isDemoMode = demo;
     });
 
     try {
       final res = await _service.previewImportPlaces(
         city: _selectedCity,
         keywords: [keyword],
+        demo: demo,
       );
 
       final rawItems = (res['items'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
       setState(() {
         _items = rawItems;
+        _isDemoMode = res['isDemo'] == true || demo;
         // Otomatis centang yang bukan duplikat
         for (final item in _items) {
           if (item['isDuplicate'] != true) {
@@ -216,14 +220,56 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: Colors.amber.shade300),
               ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.amber.shade900),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: TextStyle(fontSize: 13, color: Colors.amber.shade900),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_errorMessage!.contains('GOOGLE_PLACES_API_KEY')) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.amber.shade100,
+                        foregroundColor: Colors.amber.shade900,
+                      ),
+                      onPressed: _loadingPreview ? null : () => _fetchPreview(demo: true),
+                      icon: const Icon(Icons.play_circle_outline, size: 18),
+                      label: const Text('Coba dengan Data Simulasi (Mode Demo)', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+          // ── Banner Mode Demo ────────────────────────────────────────────────
+          if (_isDemoMode && _items.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.shade200),
+              ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
-                  const SizedBox(width: 10),
+                  Icon(Icons.lightbulb_outline, size: 16, color: Colors.blue.shade800),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _errorMessage!,
-                      style: TextStyle(fontSize: 13, color: Colors.amber.shade900),
+                      'Mode Simulasi: Data Google Places disimulasikan agar dapat diuji tanpa API Key berbayar.',
+                      style: TextStyle(fontSize: 11, color: Colors.blue.shade900),
                     ),
                   ),
                 ],

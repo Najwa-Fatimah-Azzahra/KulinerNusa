@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../config/database';
 import { authenticate, requireRole } from '../../middleware/authenticate';
-import { previewImport, commitImport, ImportPreviewItem } from './placesImport.service';
+import { previewImport, commitImport, getMockPreview, ImportPreviewItem } from './placesImport.service';
 
 const router = Router();
 
@@ -387,15 +387,20 @@ router.post('/import/places-api', async (req: Request, res: Response, next: Next
     // ── Mode PREVIEW ────────────────────────────────────────────────────────
     if (!mode || mode === 'preview') {
       const apiKey = process.env.GOOGLE_PLACES_API_KEY ?? '';
-      if (!apiKey) {
+      const isDemo = (req.body as any).demo === true;
+
+      if (!apiKey && !isDemo) {
         res.status(503).json({
           success: false,
-          error: { message: 'GOOGLE_PLACES_API_KEY belum dikonfigurasi di server' },
+          error: { message: 'GOOGLE_PLACES_API_KEY belum dikonfigurasi di file .env backend server' },
         });
         return;
       }
 
-      const items = await previewImport(apiKey, city, keywords);
+      const items = isDemo || !apiKey
+        ? await getMockPreview(city, keywords)
+        : await previewImport(apiKey, city, keywords);
+
       res.json({
         success: true,
         data: {
@@ -403,8 +408,11 @@ router.post('/import/places-api', async (req: Request, res: Response, next: Next
           new: items.filter((i) => !i.isDuplicate).length,
           duplicates: items.filter((i) => i.isDuplicate).length,
           items,
+          isDemo: isDemo || !apiKey,
         },
-        message: `Preview: ${items.length} tempat ditemukan, ${items.filter((i) => i.isDuplicate).length} duplikat`,
+        message: isDemo || !apiKey
+          ? `[Mode Simulasi] ${items.length} tempat ditemukan untuk demo`
+          : `Preview: ${items.length} tempat ditemukan, ${items.filter((i) => i.isDuplicate).length} duplikat`,
       });
       return;
     }
