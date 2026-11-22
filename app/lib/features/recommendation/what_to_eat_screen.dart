@@ -230,26 +230,16 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
                   ),
                   const SizedBox(height: 20),
 
-                  // Tombol Aksi
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _isLoading ? null : _fetchResults,
-                          icon: const Icon(Icons.search),
-                          label: const Text('Cari 3 Pilihan'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      RotationTransition(
-                        turns: _spinCtrl,
-                        child: IconButton.filledTonal(
-                          tooltip: 'Acak Pilihan',
-                          icon: const Icon(Icons.casino_outlined),
-                          onPressed: _isLoading ? null : _pickRandom,
-                        ),
-                      ),
-                    ],
+                  // Tombol Cari Rekomendasi (Mockup 8)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFC84825),
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: _isLoading ? null : _fetchResults,
+                    icon: const Icon(Icons.search),
+                    label: const Text('Cari rekomendasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
                 ],
               ),
@@ -257,7 +247,7 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
           ),
           const SizedBox(height: 20),
 
-          // ── Hasil Rekomendasi ────────────────────────────────────
+          // ── Hasil Rekomendasi (Numbered List 1, 2, 3) ────────────
           if (_isLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
@@ -275,67 +265,93 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
               ],
             ),
             const SizedBox(height: 12),
-            _buildRecommendationCard(context, _randomResult!, isTop: true),
+            _buildRecommendationCard(context, _randomResult!, rankNumber: 1),
+            const SizedBox(height: 16),
+            _buildRandomButton(),
           ] else if (_results.isNotEmpty) ...[
             Text(
-              '3 Pilihan Terbaik Untukmu',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              '3 Rekomendasi Terbaik',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF2D2522),
+                  ),
             ),
             const SizedBox(height: 12),
-            ..._results.asMap().entries.map((entry) {
-              return _buildRecommendationCard(context, entry.value, isTop: entry.key == 0);
+            ..._results.take(3).toList().asMap().entries.map((entry) {
+              return _buildRecommendationCard(context, entry.value, rankNumber: entry.key + 1);
             }),
-          ] else
+            const SizedBox(height: 16),
+            _buildRandomButton(),
+          ] else ...[
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
+              padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 child: Text(
-                  'Tekan "Cari 3 Pilihan" atau tombol dadu 🎲 untuk rekomendasi instan!',
+                  'Tekan "Cari rekomendasi" atau "Acak saja!" di bawah untuk menu hari ini.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: Color(0xFF7A726D), fontSize: 13),
                 ),
               ),
             ),
+            _buildRandomButton(),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildRandomButton() {
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF2E6B4D), // Forest green sesuai mockup 8
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      onPressed: _isLoading ? null : _pickRandom,
+      icon: RotationTransition(turns: _spinCtrl, child: const Icon(Icons.casino_outlined, size: 20)),
+      label: const Text('Acak saja!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
     );
   }
 
   Widget _buildRecommendationCard(
     BuildContext context,
     RecommendationModel item, {
-    bool isTop = false,
+    int? rankNumber,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final place = item.place;
 
     return Card(
-      elevation: isTop ? 3 : 1,
-      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: isTop ? BorderSide(color: scheme.primary, width: 1.5) : BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFEAE5DC)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => context.push('/places/${place.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Placeholder Foto / Ikon
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
+                  // Nomor Urut Lingkaran (Mockup 8)
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: const Color(0xFFC84825),
+                    child: Text(
+                      '${rankNumber ?? 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
-                    child: Icon(Icons.restaurant, color: scheme.onPrimaryContainer, size: 30),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -344,43 +360,30 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
                       children: [
                         Text(
                           place.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Row(
                           children: [
                             Text(
-                              place.distanceFormatted,
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              place.priceRangeFormatted,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A726D)),
                             ),
-                            if (item.travelTimeFormatted.isNotEmpty) ...[
+                            if (place.distanceFormatted.isNotEmpty) ...[
                               const Text(' • ', style: TextStyle(color: Colors.grey)),
                               Text(
-                                item.travelTimeFormatted,
-                                style: TextStyle(fontSize: 12, color: scheme.primary, fontWeight: FontWeight.bold),
+                                place.distanceFormatted,
+                                style: const TextStyle(fontSize: 12, color: Colors.grey),
                               ),
                             ],
-                            const Text(' • ', style: TextStyle(color: Colors.grey)),
-                            Text(
-                              place.isOpen ? 'Buka' : 'Tutup',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: place.isOpen ? Colors.green : Colors.grey,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                           ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          place.priceRangeFormatted,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
                   ),
+                  const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
                 ],
               ),
               if (item.explanation.isNotEmpty) ...[

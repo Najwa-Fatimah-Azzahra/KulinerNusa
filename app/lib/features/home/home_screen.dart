@@ -100,7 +100,8 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('KulinerNusa', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Image.asset('assets/images/logo.jpg', height: 40, fit: BoxFit.contain),
+        centerTitle: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.favorite_border),
@@ -346,77 +347,85 @@ class HomeScreen extends ConsumerWidget {
       _ => Icons.wb_sunny_outlined,
     };
 
-    final Color weatherColor = switch (w.condition) {
-      'RAIN' => Colors.blue,
-      'HOT' => Colors.orange,
-      'CLOUDY' => Colors.blueGrey,
-      _ => Colors.amber,
-    };
-
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(weatherIcon, color: weatherColor, size: 28),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFC84825), // Terracotta hangat sesuai Mockup 5
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFC84825).withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(weatherIcon, color: Colors.white, size: 28),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${w.description.isNotEmpty ? w.description : 'Cerah'}, ${w.temp}°C — ${ctx.greeting}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Rekomendasi untuk kamu sekarang',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (w.isFallback)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('Offline', style: TextStyle(fontSize: 10, color: Colors.white)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Mode Demo Simulation Toggle Chips
+          Row(
+            children: [
+              const Text('Simulasi:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                     children: [
-                      Text(
-                        ctx.greeting,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                      Text(
-                        '${w.temp}°C • ${w.description}',
-                        style: TextStyle(color: Colors.grey[700], fontSize: 12),
-                      ),
+                      _demoChip(ref, 'REALTIME', '⚡ Asli', currentDemo),
+                      const SizedBox(width: 6),
+                      _demoChip(ref, 'RAIN', '🌧️ Hujan', currentDemo),
+                      const SizedBox(width: 6),
+                      _demoChip(ref, 'HOT', '☀️ Panas', currentDemo),
+                      const SizedBox(width: 6),
+                      _demoChip(ref, 'NIGHT', '🌙 Malam', currentDemo),
                     ],
                   ),
                 ),
-                if (w.isFallback)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text('Offline', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                  ),
-              ],
-            ),
-            const Divider(height: 16),
-            // Mode Demo Simulation Toggle Chips
-            Row(
-              children: [
-                const Text('Mode Demo:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _demoChip(ref, 'REALTIME', '⚡ Asli', currentDemo),
-                        const SizedBox(width: 6),
-                        _demoChip(ref, 'RAIN', '🌧️ Hujan', currentDemo),
-                        const SizedBox(width: 6),
-                        _demoChip(ref, 'HOT', '☀️ Panas', currentDemo),
-                        const SizedBox(width: 6),
-                        _demoChip(ref, 'NIGHT', '🌙 Malam', currentDemo),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

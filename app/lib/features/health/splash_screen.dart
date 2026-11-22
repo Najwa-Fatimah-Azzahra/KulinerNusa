@@ -26,21 +26,32 @@ class SplashScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // ── Logo / Nama Aplikasi ───────────────────────────
-                Icon(Icons.restaurant_menu_rounded,
-                    size: 72, color: scheme.onPrimary),
-                const SizedBox(height: 16),
-                Text(
-                  'KulinerNusa',
-                  style: text.headlineLarge?.copyWith(
-                    color: scheme.onPrimary,
-                    fontWeight: FontWeight.bold,
+                // ── Logo KulinerNusa ───────────────────────────
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Image.asset(
+                    'assets/images/logo.jpg',
+                    height: 100,
+                    fit: BoxFit.contain,
                   ),
                 ),
+                const SizedBox(height: 20),
                 Text(
                   'Kuliner lokal, rekomendasi cerdas.',
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onPrimary.withAlpha(200),
+                  style: text.bodyLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
                   ),
                   textAlign: TextAlign.center,
                 ),

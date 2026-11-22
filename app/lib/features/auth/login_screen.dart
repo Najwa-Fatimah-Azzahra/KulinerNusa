@@ -35,7 +35,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-    final scheme = Theme.of(context).colorScheme;
 
     // Navigasi ke home setelah berhasil login (guard di router)
     ref.listen(authControllerProvider, (_, next) {
@@ -54,23 +53,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ── Header ──────────────────────────────────────
-                  Icon(Icons.restaurant_menu_rounded,
-                      size: 56, color: scheme.primary),
-                  const SizedBox(height: 8),
+                  // ── Header Logo & Greeting ──────────────────────
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFEAE5DC)),
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo.jpg',
+                        height: 70,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   Text(
-                    'KulinerNusa',
+                    'Selamat datang',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2D2522),
+                        ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Masuk ke akunmu',
+                    'Masuk untuk melanjutkan',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: const Color(0xFF7A726D),
+                        ),
                   ),
                   const SizedBox(height: 32),
 
@@ -143,12 +157,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Belum punya akun?'),
+                      const Text('Belum punya akun?', style: TextStyle(color: Color(0xFF7A726D))),
                       TextButton(
                         onPressed: () => context.go('/register'),
-                        child: const Text('Daftar'),
+                        child: const Text('Daftar', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // ── Catatan Alur Pengguna (Mockup) ───────────────
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE4F2EA),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Setelah login: pengguna baru diarahkan ke onboarding, akun admin langsung ke Dashboard Admin.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF0F3822),
+                        height: 1.3,
+                      ),
+                    ),
                   ),
                 ],
               ),

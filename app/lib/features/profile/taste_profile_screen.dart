@@ -106,55 +106,54 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
           final manis = (attrs['manis'] as num?)?.toDouble() ?? 0.50;
           final gurih = (attrs['gurih'] as num?)?.toDouble() ?? 0.70;
 
+          final dingin = (attrs['dingin'] as num?)?.toDouble() ?? 0.40;
+
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             children: [
-              Card(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
+              Text(
+                'Seleraku',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF2D2522),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Profil seleramu beradaptasi otomatis setiap kali kamu melihat detail, memfavoritkan, atau memberi ulasan kuliner.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'Profil belajar dari favorit dan ulasanmu',
+                style: TextStyle(color: Color(0xFF7A726D), fontSize: 13),
               ),
               const SizedBox(height: 20),
-              Text(
-                'Karakteristik Rasa',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+
+              // Progress Bar Selera (Mockup 9: Seleraku)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFEAE5DC)),
+                ),
+                child: Column(
+                  children: [
+                    _buildTasteBar('Pedas', pedas),
+                    _buildTasteBar('Berkuah', kuah),
+                    _buildTasteBar('Manis', manis),
+                    _buildTasteBar('Gurih', gurih),
+                    _buildTasteBar('Dingin', dingin),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              _buildTasteBar('Pedas', pedas, Colors.redAccent, Icons.whatshot),
-              _buildTasteBar('Kuah / Segar', kuah, Colors.blueAccent, Icons.soup_kitchen),
-              _buildTasteBar('Manis', manis, Colors.orangeAccent, Icons.cake),
-              _buildTasteBar('Gurih / Umami', gurih, Colors.amber.shade800, Icons.restaurant),
               const SizedBox(height: 24),
-              Text(
-                'Kategori & Jenis Masakan Favorit',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+
+              const Text(
+                'Masakan Teratas',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
               ),
               const SizedBox(height: 10),
               if (topCuisines.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'Belum ada jenis masakan yang terdeteksi secara spesifik.',
-                    style: TextStyle(color: Colors.grey),
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Belum ada preferensi spesifik', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 )
               else
                 Wrap(
@@ -163,42 +162,34 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
                   children: topCuisines.map((c) {
                     final map = c as Map<String, dynamic>;
                     final name = map['name'] as String? ?? '';
-                    final weight = (map['weight'] as num?)?.toDouble() ?? 0.0;
-                    final pct = (weight * 100).toInt();
-                    return Chip(
-                      avatar: CircleAvatar(
-                        backgroundColor: theme.colorScheme.primary,
-                        child: Text(
-                          '$pct%',
-                          style: const TextStyle(fontSize: 10, color: Colors.white),
-                        ),
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFC84825),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      label: Text(name),
-                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                      child: Text(
+                        name,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
                     );
                   }).toList(),
                 ),
               const SizedBox(height: 36),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.tune),
-                      label: const Text('Edit Preferensi'),
-                      onPressed: () {
-                        context.push('/onboarding');
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      icon: const Icon(Icons.restart_alt, color: Colors.red),
-                      label: const Text('Reset Profil', style: TextStyle(color: Colors.red)),
-                      onPressed: _handleReset,
-                    ),
-                  ),
-                ],
+
+              // Tombol Aksi
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => context.push('/onboarding'),
+                child: const Text('Edit Preferensi', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: _handleReset,
+                child: const Text('Reset Profil Selera', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
               ),
             ],
           );
@@ -207,20 +198,18 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
     );
   }
 
-  Widget _buildTasteBar(String label, double value, Color color, IconData icon) {
-    final pct = (value * 100).toInt();
+  Widget _buildTasteBar(String label, double value) {
+    final pct = (value.clamp(0.0, 1.0) * 100).toInt();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-              const Spacer(),
-              Text('$pct%', style: TextStyle(fontWeight: FontWeight.bold, color: color)),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF2D2522))),
+              Text('$pct%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFFC84825))),
             ],
           ),
           const SizedBox(height: 6),
@@ -228,9 +217,9 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: value.clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
+              minHeight: 8,
+              backgroundColor: const Color(0xFFEFE8DE),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFC84825)),
             ),
           ),
         ],

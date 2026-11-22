@@ -103,98 +103,122 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
-  // ── Tab 0: Ringkasan & KPI ──────────────────────────────────────────────────
+  // ── Tab 0: Ringkasan & KPI (Mockup 10) ──────────────────────────────────────
   Widget _buildStatsTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // 4 Kartu KPI Ringkas (2x2 Grid)
         Row(
           children: [
-            _buildStatCard('Total Pengguna', '${_stats['totalUsers'] ?? 0}', Icons.people, Colors.blue),
+            _buildStatCard('Pengguna', '${_stats['totalUsers'] ?? 0}', Icons.people_outline, const Color(0xFFC84825)),
             const SizedBox(width: 12),
-            _buildStatCard('Total Tempat', '${_stats['totalPlaces'] ?? 0}', Icons.storefront, Colors.indigo),
+            _buildStatCard('Tempat', '${_stats['totalPlaces'] ?? 0}', Icons.storefront_outlined, const Color(0xFF2E6B4D)),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            _buildStatCard('Terverifikasi', '${_stats['verifiedPlaces'] ?? 0}', Icons.verified, Colors.green),
+            _buildStatCard('Ulasan', '${_stats['totalReviews'] ?? 0}', Icons.rate_review_outlined, Colors.indigo),
             const SizedBox(width: 12),
-            _buildStatCard('Menunggu Verifikasi', '${_stats['pendingPlaces'] ?? 0}', Icons.pending_actions, Colors.orange),
+            _buildStatCard('Menunggu', '${_stats['pendingPlaces'] ?? 0}', Icons.pending_actions_outlined, Colors.orange.shade800),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
+
+        // ── Bagian: Perlu Dilengkapi ──────────────────────────────────
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildStatCard('Ditolak', '${_stats['rejectedPlaces'] ?? 0}', Icons.cancel_outlined, Colors.red),
-            const SizedBox(width: 12),
-            _buildStatCard('Laporan Terbuka', '${_stats['openReports'] ?? 0}', Icons.report_problem, Colors.deepOrange),
+            const Text(
+              'Perlu Dilengkapi',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _currentIndex = 3),
+              child: const Text('Lihat Semua'),
+            ),
           ],
         ),
-        const SizedBox(height: 20),
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Colors.grey.shade300),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Tugas Admin Cepat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.blue.shade100,
-                    child: const Icon(Icons.manage_accounts, color: Colors.blue),
-                  ),
-                  title: const Text('Kelola Pengguna & Hak Akses Admin'),
-                  subtitle: const Text('Jadikan user biasa sebagai Administrator'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => setState(() => _currentIndex = 1),
+        const SizedBox(height: 8),
+
+        if (_untaggedPlaces.isEmpty && _pendingPlaces.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEAE5DC)),
+            ),
+            child: const Center(
+              child: Text('Semua data tempat sudah lengkap & terverifikasi!', style: TextStyle(color: Colors.grey)),
+            ),
+          )
+        else
+          ..._untaggedPlaces.take(3).map((p) => Card(
+                elevation: 0,
+                margin: const EdgeInsets.only(bottom: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: Color(0xFFEAE5DC)),
                 ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.orange.shade100,
-                    child: const Icon(Icons.verified, color: Colors.orange),
+                child: ListTile(
+                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: Text('${p.city} • ${p.address}', style: const TextStyle(fontSize: 12, color: Colors.grey), maxLines: 1),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.amber.shade300),
+                    ),
+                    child: const Text('Tag kosong', style: TextStyle(fontSize: 11, color: Colors.amber, fontWeight: FontWeight.bold)),
                   ),
-                  title: const Text('Antrean Verifikasi Tempat'),
-                  subtitle: Text('${_pendingPlaces.length} tempat menunggu persetujuan'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.teal.shade100,
-                    child: const Icon(Icons.label, color: Colors.teal),
-                  ),
-                  title: const Text('Lengkapi Atribut Tempat'),
-                  subtitle: Text('${_untaggedPlaces.length} tempat belum bertag lengkap'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => setState(() => _currentIndex = 3),
                 ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.deepOrange.shade100,
-                    child: const Icon(Icons.shield, color: Colors.deepOrange),
-                  ),
-                  title: const Text('Moderasi Laporan Pengguna'),
-                  subtitle: Text('${_reports.length} laporan memerlukan tindakan'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => setState(() => _currentIndex = 4),
-                ),
-              ],
-            ),
+              )),
+
+        const SizedBox(height: 16),
+
+        // ── Tombol Aksi Utama (Sesuai Mockup 10) ──────────────────────────
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFC84825),
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
+          onPressed: () => setState(() => _currentIndex = 2),
+          icon: const Icon(Icons.verified, size: 18),
+          label: const Text('Verifikasi dan Lengkapi Tempat', style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 10),
+
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () => setState(() => _currentIndex = 4),
+                icon: const Icon(Icons.shield_outlined, size: 16),
+                label: const Text('Moderasi Ulasan', style: TextStyle(fontSize: 12)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: _openImportScreen,
+                icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                label: const Text('Import Google', style: TextStyle(fontSize: 12)),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -202,25 +226,26 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
 
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
     return Expanded(
-      child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: color.withValues(alpha: 0.3)),
+          border: Border.all(color: const Color(0xFFEAE5DC)),
         ),
-        color: color.withValues(alpha: 0.08),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(height: 8),
-              Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
-              const SizedBox(height: 4),
-              Text(label, style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w500)),
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF7A726D), fontWeight: FontWeight.w500)),
+                Icon(icon, color: color, size: 18),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color)),
+          ],
         ),
       ),
     );

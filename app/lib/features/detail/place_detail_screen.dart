@@ -236,19 +236,35 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
           ],
 
           const SizedBox(height: 24),
-          // ── Tombol Aksi ──────────────────────────────────────────
-          FilledButton.icon(
-            icon: const Icon(Icons.map_outlined),
-            label: const Text('Buka Rute di Maps'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-            onPressed: () => _openRoute(context),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.delivery_dining),
-            label: const Text('Pesan GoFood'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-            onPressed: () => _openGoFood(context),
+          // ── Tombol Aksi (Mockup 7: Rute & Pesan Online) ──────────
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.near_me_outlined, size: 18),
+                  label: const Text('Buka Rute', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFC84825),
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _openRoute(context),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.delivery_dining, size: 18),
+                  label: const Text('Pesan Online', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E6B4D),
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _openGoFood(context),
+                ),
+              ),
+            ],
           ),
 
           const Divider(height: 36),
