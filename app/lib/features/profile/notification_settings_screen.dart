@@ -23,7 +23,48 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   @override
   void initState() {
     super.initState();
+    _service.addListener(_onNotificationReceived);
     _loadPreferences();
+  }
+
+  @override
+  void dispose() {
+    _service.removeListener(_onNotificationReceived);
+    super.dispose();
+  }
+
+  void _onNotificationReceived(String title, String body) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        icon: const Icon(Icons.notifications_active, color: Colors.amber, size: 40),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: const Text('Notifikasi Lokal Terpicu!', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadPreferences() async {
@@ -257,7 +298,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                         const Text('Pengujian Notifikasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         const SizedBox(height: 4),
                         const Text(
-                          'Gunakan tombol di bawah untuk memverifikasi bahwa notifikasi lokal berfungsi di perangkat ini.',
+                          'Tekan "Uji 5 Detik" untuk simulasi pengingat makan. Di browser Chrome akan muncul pop-up dialog, sedangkan di HP Android akan masuk ke bilah status OS.',
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 14),

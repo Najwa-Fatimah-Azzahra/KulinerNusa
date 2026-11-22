@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -152,33 +153,63 @@ class NotificationService {
     );
   }
 
+  final List<void Function(String title, String body)> _listeners = [];
+
+  void addListener(void Function(String title, String body) listener) {
+    _listeners.add(listener);
+  }
+
+  void removeListener(void Function(String title, String body) listener) {
+    _listeners.remove(listener);
+  }
+
+  void _notifyListeners(String title, String body) {
+    for (final l in List.from(_listeners)) {
+      try {
+        l(title, body);
+      } catch (_) {}
+    }
+  }
+
   /// Tampilkan notifikasi langsung (untuk uji coba)
   Future<void> showInstantNotification({
     required String title,
     required String body,
   }) async {
     await init();
-    await _plugin.show(
-      id: idInstantTest,
-      title: title,
-      body: body,
-      notificationDetails: _notificationDetails(subText: 'Uji Coba Notifikasi'),
-    );
+    try {
+      await _plugin.show(
+        id: idInstantTest,
+        title: title,
+        body: body,
+        notificationDetails: _notificationDetails(subText: 'Uji Coba Notifikasi'),
+      );
+    } catch (_) {}
+    _notifyListeners(title, body);
   }
 
   /// Jadwalkan notifikasi uji coba 5 detik ke depan
   Future<void> scheduleTestNotification({int seconds = 5}) async {
     await init();
-    final scheduledDate = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
+    const title = 'Waktunya Menikmati Kuliner! 🍲';
+    const body = 'Sudah siap makan? Buka KulinerNusa untuk melihat rekomendasi terdekat yang pas dengan cuaca hari ini!';
 
-    await _plugin.zonedSchedule(
-      id: idInstantTest,
-      title: 'Waktunya Menikmati Kuliner! 🍲',
-      body: 'Sudah siap makan? Buka KulinerNusa untuk melihat rekomendasi terdekat yang pas dengan cuaca hari ini!',
-      scheduledDate: scheduledDate,
-      notificationDetails: _notificationDetails(subText: 'Uji Notifikasi Terjadwal'),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    );
+    try {
+      final scheduledDate = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
+      await _plugin.zonedSchedule(
+        id: idInstantTest,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: _notificationDetails(subText: 'Uji Notifikasi Terjadwal'),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (_) {}
+
+    // Jalankan timer untuk in-app listener (berguna di Web dan foreground preview)
+    Timer(Duration(seconds: seconds), () {
+      _notifyListeners(title, body);
+    });
   }
 
   /// Jadwalkan ulang ketiga jam makan (sarapan, siang, malam)
