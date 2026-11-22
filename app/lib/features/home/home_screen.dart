@@ -95,7 +95,6 @@ class HomeScreen extends ConsumerWidget {
     final contextAsync = ref.watch(homeContextProvider);
     final recsAsync = ref.watch(homeRecommendationsProvider);
     final nearbyAsync = ref.watch(homeNearbyPlacesProvider);
-    final currentDemo = ref.watch(demoModeProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -103,15 +102,21 @@ class HomeScreen extends ConsumerWidget {
         title: Image.asset('assets/images/logo.jpg', height: 40, fit: BoxFit.contain),
         centerTitle: false,
         actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.tune_outlined, size: 20),
+            tooltip: 'Mode Simulasi',
+            onSelected: (mode) => ref.read(demoModeProvider.notifier).state = mode,
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'REALTIME', child: Text('⚡ Cuaca Asli')),
+              const PopupMenuItem(value: 'RAIN', child: Text('🌧️ Simulasi Hujan')),
+              const PopupMenuItem(value: 'HOT', child: Text('☀️ Simulasi Panas')),
+              const PopupMenuItem(value: 'NIGHT', child: Text('🌙 Simulasi Malam')),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.favorite_border),
             tooltip: 'Favorit Saya',
             onPressed: () => context.push('/favorites'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Riwayat Aktivitas',
-            onPressed: () => context.push('/history'),
           ),
         ],
       ),
@@ -124,12 +129,6 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
-            // ── Sapaan Pengguna ────────────────────────────────────
-            Text(
-              'Halo, ${user?.name ?? 'Sobat Kuliner'}! 👋',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
 
             // ── Banner Khusus Admin ────────────────────────────────
             if (user?.role == 'ADMIN') ...[
@@ -176,56 +175,12 @@ class HomeScreen extends ConsumerWidget {
                 child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
               ),
               error: (_, __) => const SizedBox.shrink(),
-              data: (ctx) => _buildContextHeader(context, ref, ctx, currentDemo),
+              data: (ctx) => _buildContextHeader(context, ctx),
             ),
             const SizedBox(height: 16),
 
-            // ── Banner 'Makan Apa Hari Ini?' ────────────────────────
-            Card(
-              elevation: 3,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              color: scheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Bingung Makan Apa? 🤔',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Pilih budget dan jumlah teman, atau tekan acak untuk rekomendasi instan!',
-                            style: TextStyle(fontSize: 12, color: scheme.onPrimaryContainer),
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: scheme.primary,
-                              foregroundColor: scheme.onPrimary,
-                            ),
-                            icon: const Icon(Icons.restaurant, size: 16),
-                            label: const Text('Makan Apa Hari Ini?'),
-                            onPressed: () => context.push('/what-to-eat'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.lunch_dining, size: 64, color: scheme.primary),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
+            // ── Banner 'Makan Apa Hari Ini?' (compact, sesuai mockup) ────
+            const SizedBox(height: 4),
 
             // ── Bagian: Rekomendasi Untukmu ─────────────────────────
             Row(
@@ -334,9 +289,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildContextHeader(
     BuildContext context,
-    WidgetRef ref,
     ContextModel ctx,
-    String currentDemo,
   ) {
     final w = ctx.weather;
 
@@ -402,44 +355,8 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Mode Demo Simulation Toggle Chips
-          Row(
-            children: [
-              const Text('Simulasi:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white70)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _demoChip(ref, 'REALTIME', '⚡ Asli', currentDemo),
-                      const SizedBox(width: 6),
-                      _demoChip(ref, 'RAIN', '🌧️ Hujan', currentDemo),
-                      const SizedBox(width: 6),
-                      _demoChip(ref, 'HOT', '☀️ Panas', currentDemo),
-                      const SizedBox(width: 6),
-                      _demoChip(ref, 'NIGHT', '🌙 Malam', currentDemo),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
-    );
-  }
-
-  Widget _demoChip(WidgetRef ref, String mode, String label, String currentDemo) {
-    final isSelected = currentDemo == mode;
-    return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-      selected: isSelected,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      onSelected: (_) {
-        ref.read(demoModeProvider.notifier).state = mode;
-      },
     );
   }
 
