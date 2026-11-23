@@ -74,8 +74,11 @@ export async function getPlaces(
   }
 
   // Optimasi Bounding Box jika ada koordinat lat & lng
+  // TAPI: jika filter kota sudah dipilih secara eksplisit, skip bbox
+  // supaya "Surabaya" tidak ter-potong oleh posisi kamera peta user
   const hasGps = params.lat !== undefined && params.lng !== undefined;
-  if (hasGps) {
+  const hasCityFilter = params.city && params.city.trim().length > 0;
+  if (hasGps && !hasCityFilter) {
     const bbox = calculateBoundingBox(params.lat!, params.lng!, params.radiusKm);
     where.lat = { gte: bbox.minLat, lte: bbox.maxLat };
     where.lng = { gte: bbox.minLng, lte: bbox.maxLng };
@@ -110,8 +113,9 @@ export async function getPlaces(
     };
   });
 
-  // Filter radius tepat jika GPS aktif
-  if (hasGps) {
+  // Filter radius tepat jika GPS aktif TAPI kota tidak dipilih
+  // (jika kota dipilih, bbox sudah tidak dipakai di atas)
+  if (hasGps && !hasCityFilter) {
     mapped = mapped.filter(
       (p) => p.distanceKm !== null && p.distanceKm <= params.radiusKm,
     );

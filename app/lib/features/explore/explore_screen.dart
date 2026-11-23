@@ -54,6 +54,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final ctrl = ref.read(exploreControllerProvider.notifier);
     final scheme = Theme.of(context).colorScheme;
 
+    // Geser peta otomatis jika koordinat pusat berubah (misal ganti filter kota)
+    ref.listen<ExploreState>(exploreControllerProvider, (prev, next) {
+      if (prev != null &&
+          (prev.centerLat != next.centerLat || prev.centerLng != next.centerLng)) {
+        _mapController.move(LatLng(next.centerLat, next.centerLng), 13.0);
+      }
+    });
+
     final placesList = state.places.valueOrNull ?? [];
     final activeFilters = state.filter.activeFilterCount;
 

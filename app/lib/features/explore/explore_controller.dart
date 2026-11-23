@@ -112,7 +112,26 @@ class ExploreController extends AutoDisposeNotifier<ExploreState> {
   }
 
   void applyFilter(ExploreFilter newFilter) {
-    state = state.copyWith(filter: newFilter);
+    // Jika user pilih filter kota, pindah center peta ke kota tersebut
+    // supaya marker langsung terlihat di layar
+    double newLat = state.centerLat;
+    double newLng = state.centerLng;
+    if (newFilter.city != null && newFilter.city!.isNotEmpty) {
+      switch (newFilter.city!.toLowerCase()) {
+        case 'surabaya':
+          newLat = -7.2575; newLng = 112.7521;
+        case 'sidoarjo':
+          newLat = -7.4463; newLng = 112.7183;
+        case 'gresik':
+          newLat = -7.1569; newLng = 112.6553;
+      }
+    }
+    state = state.copyWith(
+      filter: newFilter,
+      centerLat: newLat,
+      centerLng: newLng,
+      canSearchThisArea: false,
+    );
     refreshPlaces();
   }
 
