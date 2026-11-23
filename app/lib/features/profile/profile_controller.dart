@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../models/user_model.dart';
 import '../../models/user_profile_model.dart';
 import '../auth/auth_controller.dart';
@@ -86,6 +88,50 @@ class ProfileController extends AutoDisposeNotifier<ProfileState> {
       state = state.copyWith(
         isSaving: false,
         message: 'Gagal memperbarui nama: $e',
+      );
+      return false;
+    }
+  }
+
+  /// Memilih foto dari galeri & menyimpannya sebagai base64 ke backend
+  Future<bool> uploadPhoto() async {
+    final picker = ImagePicker();
+    final XFile? picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 75,
+    );
+    if (picked == null) return false;
+
+    state = state.copyWith(isSaving: true, clearMessage: true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final base64Str = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+
+      final svc = ref.read(profileServiceProvider);
+      final updated = await svc.updateProfile(photoUrl: base64Str);
+
+      state = state.copyWith(
+        profile: AsyncData(updated),
+        isSaving: false,
+        message: 'Foto profil berhasil diperbarui',
+      );
+
+      ref.read(authControllerProvider.notifier).updateUser(
+            UserModel(
+              id: updated.id,
+              name: updated.name,
+              email: updated.email,
+              role: updated.role,
+              photoUrl: updated.photoUrl,
+            ),
+          );
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isSaving: false,
+        message: 'Gagal mengganti foto profil: $e',
       );
       return false;
     }
