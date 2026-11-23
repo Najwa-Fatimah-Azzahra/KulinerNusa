@@ -38,7 +38,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     _halal = f.halal;
     _openNow = f.openNow;
     _ratingMin = f.ratingMin;
-    _radiusKm = f.radiusKm;
+    _radiusKm = f.radiusKm.clamp(1.0, 25.0);
     _priceRange = RangeValues(
       (f.priceMin ?? 0).toDouble(),
       (f.priceMax ?? 100000).toDouble(),
@@ -177,13 +177,13 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                   ),
                   const SizedBox(height: 18),
 
-                  // ── 5. Jarak Radius (1 - 10 km) ──────────────────────
+                  // ── 5. Jarak Radius (1 - 25 km) ──────────────────────
                   _sectionHeader('Radius Maksimal: ${_radiusKm.round()} km'),
                   Slider(
-                    value: _radiusKm,
+                    value: _radiusKm.clamp(1.0, 25.0),
                     min: 1.0,
-                    max: 10.0,
-                    divisions: 9,
+                    max: 25.0,
+                    divisions: 24,
                     label: '${_radiusKm.round()} km',
                     onChanged: (v) => setState(() => _radiusKm = v),
                   ),
