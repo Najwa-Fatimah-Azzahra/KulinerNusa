@@ -74,8 +74,8 @@ class ExploreController extends AutoDisposeNotifier<ExploreState> {
     final lastLat = prefs.getDouble('last_lat') ?? kDefaultLat;
     final lastLng = prefs.getDouble('last_lng') ?? kDefaultLng;
 
-    // 2. Ambil radius default dari settings jika ada
-    final defaultRadius = prefs.getInt('default_search_radius_km') ?? 5;
+    // 2. Ambil radius default dari settings jika ada (default 15 km mencakup kota)
+    final defaultRadius = prefs.getInt('default_search_radius_km') ?? 15;
 
     state = state.copyWith(
       userLat: lastLat,

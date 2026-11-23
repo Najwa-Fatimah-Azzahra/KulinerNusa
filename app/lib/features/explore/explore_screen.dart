@@ -31,16 +31,32 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     return places.map((p) {
       return Marker(
         point: LatLng(p.lat, p.lng),
-        width: 40,
-        height: 40,
+        width: 36,
+        height: 36,
         child: GestureDetector(
           onTap: () => ctrl.selectPlace(p),
           child: Tooltip(
             message: '${p.name}\n${p.priceRangeFormatted}',
-            child: Icon(
-              Icons.location_pin,
-              size: 36,
-              color: p.isOpen ? Colors.red : Colors.grey,
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.isOpen ? const Color(0xFFC84825) : const Color(0xFF7A726D),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.restaurant,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
         ),
@@ -58,7 +74,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.listen<ExploreState>(exploreControllerProvider, (prev, next) {
       if (prev != null &&
           (prev.centerLat != next.centerLat || prev.centerLng != next.centerLng)) {
-        _mapController.move(LatLng(next.centerLat, next.centerLng), 13.0);
+        try {
+          _mapController.move(LatLng(next.centerLat, next.centerLng), 13.0);
+        } catch (_) {}
       }
     });
 
@@ -271,6 +289,105 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       SizedBox(width: 8),
                       Text('Memuat tempat kuliner...', style: TextStyle(fontSize: 12)),
                     ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+        // Indikator jika error
+        if (state.places.hasError)
+          Positioned(
+            top: 16,
+            left: 20,
+            right: 20,
+            child: Card(
+              color: Colors.red[50],
+              elevation: 4,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat: ${state.places.error}',
+                        style: const TextStyle(color: Colors.red, fontSize: 12),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => ctrl.refreshPlaces(),
+                      child: const Text('Coba Lagi', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        // Indikator jika 0 tempat ditemukan
+        if (!state.places.isLoading && !state.places.hasError && places.isEmpty)
+          Positioned(
+            top: 16,
+            left: 24,
+            right: 24,
+            child: Card(
+              elevation: 3,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline, color: Color(0xFFC84825), size: 20),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Tidak ada tempat sesuai filter',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        ctrl.resetFilter();
+                      },
+                      child: const Text('Reset', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        // Pill jumlah tempat yang ditemukan
+        if (!state.places.isLoading && !state.places.hasError && places.isNotEmpty)
+          Positioned(
+            top: 16,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2D2522).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '${places.length} tempat kuliner ditemukan',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

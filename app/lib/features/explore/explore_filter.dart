@@ -21,7 +21,7 @@ class ExploreFilter {
     this.priceMin,
     this.priceMax,
     this.ratingMin,
-    this.radiusKm = 5.0,
+    this.radiusKm = 15.0,
     this.sort = 'rating_desc',
   });
 
@@ -34,7 +34,7 @@ class ExploreFilter {
     if (openNow == true) count++;
     if (priceMin != null || priceMax != null) count++;
     if (ratingMin != null && ratingMin! > 0) count++;
-    if (radiusKm != 5.0) count++;
+    if (radiusKm != 15.0) count++;
     return count;
   }
 
