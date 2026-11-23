@@ -5,9 +5,9 @@ import '../auth/auth_controller.dart';
 import 'onboarding_prefs.dart';
 import 'onboarding_service.dart';
 
-const kOnboardingSteps = 4;
-const kBudgetMax = 200000;
+const kBudgetMax = 100000;
 const kSpiceLabels = ['Tidak pedas', 'Sedikit', 'Pedas', 'Sangat pedas'];
+const kSpiceOptions = ['Tidak', 'Sedang', 'Pedas', 'Sangat'];
 
 /// key dikirim ke backend, label ditampilkan ke user
 const kCuisines = <String, String>{
@@ -21,8 +21,7 @@ const kCuisines = <String, String>{
   'seafood': 'Seafood',
   'jajanan': 'Jajanan',
   'kopi': 'Kopi & Kafe',
-  'vegetarian': 'Vegetarian',
-  'dessert': 'Dessert',
+  'dessert': 'Es & Dessert',
 };
 
 String rupiah(int v) {
@@ -78,16 +77,18 @@ class OnboardingState {
   final int budgetMin;
   final int budgetMax;
   final bool halalOnly;
+  final bool useGps;
   final bool saving;
   final String? error;
 
   const OnboardingState({
     this.step = 0,
     this.spiceLevel = 1,
-    this.cuisines = const <String>{},
+    this.cuisines = const <String>{'rawon', 'soto'},
     this.budgetMin = 10000,
-    this.budgetMax = 50000,
-    this.halalOnly = false,
+    this.budgetMax = 35000,
+    this.halalOnly = true,
+    this.useGps = true,
     this.saving = false,
     this.error,
   });
@@ -99,6 +100,7 @@ class OnboardingState {
     int? budgetMin,
     int? budgetMax,
     bool? halalOnly,
+    bool? useGps,
     bool? saving,
     String? error,
     bool clearError = false,
@@ -110,6 +112,7 @@ class OnboardingState {
         budgetMin: budgetMin ?? this.budgetMin,
         budgetMax: budgetMax ?? this.budgetMax,
         halalOnly: halalOnly ?? this.halalOnly,
+        useGps: useGps ?? this.useGps,
         saving: saving ?? this.saving,
         error: clearError ? null : (error ?? this.error),
       );
@@ -123,6 +126,7 @@ class OnboardingController extends AutoDisposeNotifier<OnboardingState> {
 
   void setSpice(int v) => state = state.copyWith(spiceLevel: v, clearError: true);
   void setHalal(bool v) => state = state.copyWith(halalOnly: v);
+  void setUseGps(bool v) => state = state.copyWith(useGps: v);
   void setBudget(int min, int max) =>
       state = state.copyWith(budgetMin: min, budgetMax: max);
 
@@ -143,9 +147,7 @@ class OnboardingController extends AutoDisposeNotifier<OnboardingState> {
       state = state.copyWith(error: 'Pilih minimal 1 masakan favorit');
       return;
     }
-    if (state.step < kOnboardingSteps - 1) {
-      state = state.copyWith(step: state.step + 1, clearError: true);
-    }
+    state = state.copyWith(step: state.step + 1, clearError: true);
   }
 
   void back() {
@@ -155,11 +157,16 @@ class OnboardingController extends AutoDisposeNotifier<OnboardingState> {
   }
 
   /// Simpan lokasi + preferensi + flag. Return true jika sukses.
-  Future<bool> submit({required bool useGps}) async {
+  Future<bool> submit({bool? useGps}) async {
+    final withGps = useGps ?? state.useGps;
+    if (state.cuisines.isEmpty) {
+      state = state.copyWith(error: 'Pilih minimal 1 masakan favorit');
+      return false;
+    }
     state = state.copyWith(saving: true, clearError: true);
     try {
       final svc = ref.read(onboardingServiceProvider);
-      final ({double lat, double lng, bool fromGps}) loc = useGps
+      final ({double lat, double lng, bool fromGps}) loc = withGps
           ? await svc.requestLocation()
           : (lat: kDefaultLat, lng: kDefaultLng, fromGps: false);
       await saveLastLocation(loc.lat, loc.lng, loc.fromGps);
