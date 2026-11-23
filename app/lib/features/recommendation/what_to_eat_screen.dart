@@ -319,12 +319,13 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
     RecommendationModel item, {
     int? rankNumber,
   }) {
-    final scheme = Theme.of(context).colorScheme;
     final place = item.place;
+    const greenAccent = Color(0xFF2E6B4D);
+    const greenLight = Color(0xFFE8F5EE);
 
     return Card(
       elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: Color(0xFFEAE5DC)),
@@ -332,84 +333,126 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => context.push('/places/${place.id}'),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Nomor Urut Lingkaran (Mockup 8)
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: const Color(0xFFC84825),
-                    child: Text(
-                      '${rankNumber ?? 1}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Thumbnail foto tempat ────────────────────────────
+            if (place.photoUrls.isNotEmpty)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                child: Image.network(
+                  place.photoUrls.first,
+                  height: 130,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              )
+            else
+              Container(
+                height: 100,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFBEDDF),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.restaurant_menu, color: Color(0xFFC84825), size: 36),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        place.signatureMenu.take(2).join(' • '),
+                        style: const TextStyle(color: Color(0xFFC84825), fontSize: 12, fontWeight: FontWeight.w500),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          place.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  ],
+                ),
+              ),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Nomor Urut Lingkaran
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: const Color(0xFFC84825),
+                        child: Text(
+                          '${rankNumber ?? 1}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
-                        const SizedBox(height: 2),
-                        Row(
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              place.priceRangeFormatted,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A726D)),
+                              place.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (place.distanceFormatted.isNotEmpty) ...[
-                              const Text(' • ', style: TextStyle(color: Colors.grey)),
-                              Text(
-                                place.distanceFormatted,
-                                style: const TextStyle(fontSize: 12, color: Colors.grey),
-                              ),
-                            ],
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Text(
+                                  place.priceRangeFormatted,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A726D)),
+                                ),
+                                if (place.distanceFormatted.isNotEmpty) ...[
+                                  const Text(' • ', style: TextStyle(color: Colors.grey)),
+                                  Text(
+                                    place.distanceFormatted,
+                                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
-                ],
-              ),
-              if (item.explanation.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.lightbulb_outline, size: 16, color: scheme.primary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          item.explanation,
-                          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                        ),
                       ),
+                      const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
                     ],
                   ),
-                ),
-              ],
-            ],
-          ),
+                  if (item.explanation.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    // ── Hint keterangan: warna hijau ──────────────
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: greenLight,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: greenAccent.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.eco_outlined, size: 16, color: greenAccent),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              item.explanation,
+                              style: const TextStyle(fontSize: 12, color: greenAccent, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

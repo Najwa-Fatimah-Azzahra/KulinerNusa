@@ -361,8 +361,9 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildRecommendationItem(BuildContext context, RecommendationModel item) {
-    final scheme = Theme.of(context).colorScheme;
     final place = item.place;
+    const greenAccent = Color(0xFF2E6B4D);
+    const greenLight = Color(0xFFE8F5EE);
 
     return Card(
       elevation: 1,
@@ -379,14 +380,18 @@ class HomeScreen extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(Icons.restaurant_menu, color: scheme.primary, size: 28),
+                  // ── Thumbnail gambar / icon fallback ──────────────
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: place.photoUrls.isNotEmpty
+                        ? Image.network(
+                            place.photoUrls.first,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _placeholderIcon(),
+                          )
+                        : _placeholderIcon(),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -408,7 +413,7 @@ class HomeScreen extends ConsumerWidget {
                                 const Text(' • ', style: TextStyle(color: Colors.grey)),
                                 Text(
                                   item.travelTimeFormatted,
-                                  style: TextStyle(fontSize: 12, color: scheme.primary, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFFC84825), fontWeight: FontWeight.bold),
                                 ),
                               ],
                               const Text(' • ', style: TextStyle(color: Colors.grey)),
@@ -417,7 +422,7 @@ class HomeScreen extends ConsumerWidget {
                               place.isOpen ? 'Buka' : 'Tutup',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: place.isOpen ? Colors.green : Colors.grey,
+                                color: place.isOpen ? greenAccent : Colors.grey,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -435,20 +440,22 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (item.explanation.isNotEmpty) ...[
                 const SizedBox(height: 8),
+                // ── Hint keterangan: warna hijau ───────────────────
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    color: greenLight,
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: greenAccent.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.lightbulb_outline, size: 15, color: scheme.primary),
+                      const Icon(Icons.eco_outlined, size: 15, color: greenAccent),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           item.explanation,
-                          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                          style: const TextStyle(fontSize: 11, color: greenAccent, fontWeight: FontWeight.w500),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -461,6 +468,18 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _placeholderIcon() {
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBEDDF),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.restaurant_menu, color: Color(0xFFC84825), size: 32),
     );
   }
 
