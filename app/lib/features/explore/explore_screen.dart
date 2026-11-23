@@ -298,98 +298,76 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         // Indikator jika error
         if (state.places.hasError)
           Positioned(
-            top: 16,
+            bottom: 24,
             left: 20,
             right: 20,
-            child: Card(
-              color: Colors.red[50],
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Gagal memuat: ${state.places.error}',
-                        style: const TextStyle(color: Colors.red, fontSize: 12),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.red[800],
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.white, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Gagal memuat: ${state.places.error}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    TextButton(
-                      onPressed: () => ctrl.refreshPlaces(),
-                      child: const Text('Coba Lagi', style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
+                  ),
+                  TextButton(
+                    onPressed: () => ctrl.refreshPlaces(),
+                    child: const Text('Coba Lagi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
               ),
             ),
           ),
 
-        // Indikator jika 0 tempat ditemukan
+        // Indikator jika 0 tempat ditemukan (muncul di bawah agar tidak menabrak search bar)
         if (!state.places.isLoading && !state.places.hasError && places.isEmpty)
           Positioned(
-            top: 16,
+            bottom: 24,
             left: 24,
             right: 24,
-            child: Card(
-              elevation: 3,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline, color: Color(0xFFC84825), size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Tidak ada tempat sesuai filter',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        ctrl.resetFilter();
-                      },
-                      child: const Text('Reset', style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2D2522).withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6),
+                ],
               ),
-            ),
-          ),
-
-        // Pill jumlah tempat yang ditemukan
-        if (!state.places.isLoading && !state.places.hasError && places.isNotEmpty)
-          Positioned(
-            top: 16,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2D2522).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, color: Colors.amber, size: 18),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Tidak ada tempat sesuai filter',
+                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
                     ),
-                  ],
-                ),
-                child: Text(
-                  '${places.length} tempat kuliner ditemukan',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
                   ),
-                ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFE88A6E),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      ctrl.resetFilter();
+                    },
+                    child: const Text('Reset', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                ],
               ),
             ),
           ),
