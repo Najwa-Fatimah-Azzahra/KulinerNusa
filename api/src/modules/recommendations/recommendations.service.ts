@@ -217,39 +217,34 @@ export async function getWhatToEat(input: WhatToEatInput): Promise<Recommendatio
   const people = Math.max(1, input.peopleCount || 1);
   const budgetPerPerson = Math.floor(input.budget / people);
 
+  // Ambil hingga 100 kandidat dengan radius 25 km agar masakan spesifik (misal Bebek) tidak terpotong
   const candidates = await getRecommendations({
     userId: input.userId,
     lat: input.lat,
     lng: input.lng,
     budget: budgetPerPerson,
-    radiusKm: input.radiusKm || 10,
-    limit: 15,
+    radiusKm: input.radiusKm || 25,
+    limit: 100,
     demoCondition: input.demoCondition,
     demoHour: input.demoHour,
   });
 
-  // Jika ada preferensi cepat (misal: 'kuah', 'pedas', 'manis', 'camilan', atau masakan tertentu)
+  // Jika ada preferensi cepat (misal: 'bebek', 'kuah', 'pedas', 'manis', 'camilan', atau masakan tertentu)
   if (input.preference) {
     const pref = input.preference.trim().toLowerCase();
-    candidates.sort((a, b) => {
-      const matchA =
-        (a.place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
-        (pref === 'kuah' && a.place.kuah) ||
-        (pref === 'pedas' && a.place.pedas >= 2) ||
-        (pref === 'manis' && a.place.manis >= 2) ||
-        (pref === 'camilan' && a.place.type === 'camilan');
 
-      const matchB =
-        (b.place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
-        (pref === 'kuah' && b.place.kuah) ||
-        (pref === 'pedas' && b.place.pedas >= 2) ||
-        (pref === 'manis' && b.place.manis >= 2) ||
-        (pref === 'camilan' && b.place.type === 'camilan');
+    const isMatch = (place: any) =>
+      (place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
+      (place.name || '').toLowerCase().includes(pref) ||
+      (pref === 'kuah' && place.kuah) ||
+      (pref === 'pedas' && place.pedas >= 2) ||
+      (pref === 'manis' && place.manis >= 2) ||
+      (pref === 'camilan' && place.type === 'camilan');
 
-      if (matchA && !matchB) return -1;
-      if (!matchA && matchB) return 1;
-      return b.score - a.score;
-    });
+    const matched = candidates.filter((c) => isMatch(c.place));
+    if (matched.length > 0) {
+      return matched.slice(0, 3);
+    }
   }
 
   return candidates.slice(0, 3);
