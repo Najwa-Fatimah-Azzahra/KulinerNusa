@@ -18,6 +18,7 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
   bool _loadingPreview = false;
   bool _committing = false;
   bool _isDemoMode = false;
+  bool _isOsmMode = false;
   String? _errorMessage;
 
   List<Map<String, dynamic>> _items = [];
@@ -29,7 +30,7 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchPreview({bool demo = false}) async {
+  Future<void> _fetchPreview({bool demo = false, String? source}) async {
     final keyword = _keywordController.text.trim();
     if (keyword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -44,20 +45,40 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
       _items = [];
       _selectedPlaceIds.clear();
       _isDemoMode = demo;
+      _isOsmMode = source == 'osm';
     });
 
     try {
-      final res = await _service.previewImportPlaces(
-        city: _selectedCity,
-        keywords: [keyword],
-        demo: demo,
-      );
+      Map<String, dynamic> res;
+      try {
+        res = await _service.previewImportPlaces(
+          city: _selectedCity,
+          keywords: [keyword],
+          demo: demo,
+          source: source,
+        );
+      } catch (e) {
+        // Otomatis fallback ke OpenStreetMap gratis bila GOOGLE_PLACES_API_KEY belum diisi
+        if (!demo && source == null && (e.toString().contains('503') || e.toString().contains('GOOGLE_PLACES_API_KEY'))) {
+          res = await _service.previewImportPlaces(
+            city: _selectedCity,
+            keywords: [keyword],
+            source: 'osm',
+          );
+        } else {
+          rethrow;
+        }
+      }
 
       final rawItems = (res['items'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
       setState(() {
         _items = rawItems;
         _isDemoMode = res['isDemo'] == true || demo;
+        _isOsmMode = res['source'] == 'osm';
+        if (_items.isEmpty && _isOsmMode) {
+          _errorMessage = 'Tidak ditemukan tempat "$keyword" di $_selectedCity pada OpenStreetMap. Coba kata kunci yang lebih umum (misal: bebek, soto, bakso, rawon, cafe).';
+        }
         // Otomatis centang yang bukan duplikat
         for (final item in _items) {
           if (item['isDuplicate'] != true) {
@@ -69,7 +90,7 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
       setState(() {
         _errorMessage = e.toString().contains('503') || e.toString().contains('GOOGLE_PLACES_API_KEY')
             ? 'GOOGLE_PLACES_API_KEY belum dikonfigurasi di file .env backend server.'
-            : 'Gagal mengambil data dari Google Places: $e';
+            : 'Gagal mengambil data tempat: $e';
       });
     } finally {
       if (mounted) setState(() => _loadingPreview = false);
@@ -248,6 +269,30 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
                       label: const Text('Coba dengan Data Simulasi (Mode Demo)', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
+                ],
+              ),
+            ),
+
+          // ── Banner Mode OpenStreetMap (Gratis) ────────────────────────────
+          if (_isOsmMode && _items.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F5EE),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFF2E6B4D).withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.public, size: 16, color: Color(0xFF2E6B4D)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Terhubung otomatis ke OpenStreetMap (Gratis) — menampilkan tempat makan asli di area target.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF2E6B4D), fontWeight: FontWeight.w500),
+                    ),
+                  ),
                 ],
               ),
             ),

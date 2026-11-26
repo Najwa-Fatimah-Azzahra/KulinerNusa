@@ -93,12 +93,14 @@ class AdminService {
     required String city,
     required List<String> keywords,
     bool demo = false,
+    String? source,
   }) async {
     final res = await _dio.post('/admin/import/places-api', data: {
       'city': city,
       'keywords': keywords,
       'mode': 'preview',
       'demo': demo,
+      if (source != null) 'source': source,
     });
     final raw = res.data;
     return (raw is Map<String, dynamic> && raw.containsKey('data'))

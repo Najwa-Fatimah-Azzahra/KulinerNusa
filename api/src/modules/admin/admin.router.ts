@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../config/database';
 import { authenticate, requireRole } from '../../middleware/authenticate';
-import { previewImport, commitImport, getMockPreview, ImportPreviewItem } from './placesImport.service';
+import { previewImport, previewOsmImport, commitImport, getMockPreview, ImportPreviewItem } from './placesImport.service';
 
 const router = Router();
 
@@ -388,6 +388,24 @@ router.post('/import/places-api', async (req: Request, res: Response, next: Next
     if (!mode || mode === 'preview') {
       const apiKey = process.env.GOOGLE_PLACES_API_KEY ?? '';
       const isDemo = (req.body as any).demo === true;
+      const source = (req.body as any).source as string | undefined;
+
+      if (source === 'osm') {
+        const items = await previewOsmImport(city, keywords);
+        res.json({
+          success: true,
+          data: {
+            total: items.length,
+            new: items.filter((i) => !i.isDuplicate).length,
+            duplicates: items.filter((i) => i.isDuplicate).length,
+            items,
+            isDemo: false,
+            source: 'osm',
+          },
+          message: `[OpenStreetMap] ${items.length} tempat asli ditemukan di ${city}`,
+        });
+        return;
+      }
 
       if (!apiKey && !isDemo) {
         res.status(503).json({
@@ -409,6 +427,7 @@ router.post('/import/places-api', async (req: Request, res: Response, next: Next
           duplicates: items.filter((i) => i.isDuplicate).length,
           items,
           isDemo: isDemo || !apiKey,
+          source: isDemo ? 'demo' : 'google',
         },
         message: isDemo || !apiKey
           ? `[Mode Simulasi] ${items.length} tempat ditemukan untuk demo`
