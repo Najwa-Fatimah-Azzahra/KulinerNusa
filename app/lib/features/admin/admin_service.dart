@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../core/api_client.dart';
 import '../../models/place_model.dart';
 
@@ -95,13 +96,17 @@ class AdminService {
     bool demo = false,
     String? source,
   }) async {
-    final res = await _dio.post('/admin/import/places-api', data: {
-      'city': city,
-      'keywords': keywords,
-      'mode': 'preview',
-      'demo': demo,
-      if (source != null) 'source': source,
-    });
+    final res = await _dio.post(
+      '/admin/import/places-api',
+      data: {
+        'city': city,
+        'keywords': keywords,
+        'mode': 'preview',
+        'demo': demo,
+        if (source != null) 'source': source,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 25)),
+    );
     final raw = res.data;
     return (raw is Map<String, dynamic> && raw.containsKey('data'))
         ? raw['data'] as Map<String, dynamic>

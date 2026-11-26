@@ -211,76 +211,103 @@ export async function previewImport(
   return items;
 }
 
-// ── Service: Preview OpenStreetMap (Overpass API - Gratis tanpa API Key) ────────
+// ── Service: Preview OpenStreetMap (Photon API - Cepat & Gratis tanpa API Key) ─
 
-const CITY_BBOX: Record<string, string> = {
-  Surabaya: '-7.35,112.60,-7.18,112.85',
-  Sidoarjo: '-7.55,112.55,-7.33,112.83',
-  Gresik:   '-7.30,112.45,-7.05,112.70',
+const CITY_PHOTON_BBOX: Record<string, string> = {
+  Surabaya: '112.60,-7.35,112.85,-7.18',
+  Sidoarjo: '112.55,-7.55,112.83,-7.33',
+  Gresik:   '112.45,-7.30,112.70,-7.05',
 };
 
-function escapeOverpassRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CULINARY_OSM_VALUES = new Set([
+  'restaurant',
+  'fast_food',
+  'cafe',
+  'food_court',
+  'ice_cream',
+  'bakery',
+  'beverage',
+  'bar',
+  'pub',
+  'biergarten',
+]);
+
+async function fetchPhoton(q: string, bbox: string) {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=${bbox}&limit=25`;
+  const res = await fetch(url, {
+    headers: {
+      'Accept': 'application/json',
+      'User-Agent': 'KulinerNusa/1.0',
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    throw new Error(`OpenStreetMap Photon error ${res.status}`);
+  }
+  const json = (await res.json()) as {
+    features?: Array<{
+      geometry?: { coordinates?: [number, number] };
+      properties?: {
+        osm_id?: number;
+        osm_type?: string;
+        osm_key?: string;
+        osm_value?: string;
+        name?: string;
+        street?: string;
+        housenumber?: string;
+        district?: string;
+        city?: string;
+      };
+    }>;
+  };
+  return json.features ?? [];
 }
 
 export async function previewOsmImport(
   city: string,
   keywords: string[],
 ): Promise<ImportPreviewItem[]> {
-  const bbox = CITY_BBOX[city] ?? '-7.55,112.45,-7.05,112.85';
-  const pattern = keywords.map((k) => escapeOverpassRegex(k.trim())).filter(Boolean).join('|');
-  if (!pattern) return [];
+  const bbox = CITY_PHOTON_BBOX[city] ?? '112.45,-7.55,112.88,-7.05';
+  const rawQuery = keywords.join(' ').trim();
+  if (!rawQuery) return [];
 
-  const query = `[out:json][timeout:15];(nwr["amenity"~"restaurant|fast_food|cafe|food_court|biergarten"]["name"~"${pattern}",i](${bbox});nwr["amenity"~"restaurant|fast_food|cafe|food_court|biergarten"]["cuisine"~"${pattern}",i](${bbox}););out center 25;`;
+  let features = await fetchPhoton(rawQuery, bbox);
 
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'User-Agent': 'KulinerNusa/1.0',
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-
-  if (!res.ok) {
-    throw new Error(`OpenStreetMap Overpass error ${res.status}`);
+  // Jika frasa multi-kata (misal "nasi pecel") terlalu spesifik, coba kata kunci utama terakhir ("pecel")
+  const words = rawQuery.split(/\s+/).filter((w) => w.length >= 3);
+  if (features.length === 0 && words.length > 1) {
+    features = await fetchPhoton(words[words.length - 1], bbox);
   }
-
-  const json = (await res.json()) as {
-    elements?: Array<{
-      type: string;
-      id: number;
-      lat?: number;
-      lon?: number;
-      center?: { lat: number; lon: number };
-      tags?: Record<string, string>;
-    }>;
-  };
 
   const seenIds = new Set<string>();
   const items: ImportPreviewItem[] = [];
 
-  for (const el of json.elements ?? []) {
-    const tags = el.tags ?? {};
-    const name = tags.name?.trim();
-    const lat = el.lat ?? el.center?.lat;
-    const lng = el.lon ?? el.center?.lon;
-    if (!name || lat == null || lng == null) continue;
+  for (const f of features) {
+    const props = f.properties ?? {};
+    const coords = f.geometry?.coordinates;
+    const name = props.name?.trim();
+    if (!name || !coords || coords.length < 2) continue;
 
-    const osmId = `osm_${el.type}_${el.id}`;
+    // Prioritaskan tempat kuliner (atau jika namanya memang mengandung kata kunci kuliner)
+    const osmVal = (props.osm_value ?? '').toLowerCase();
+    const isFood = CULINARY_OSM_VALUES.has(osmVal) || props.osm_key === 'amenity' || props.osm_key === 'shop';
+    if (!isFood) continue;
+
+    const lng = coords[0];
+    const lat = coords[1];
+    const osmId = `osm_${props.osm_type ?? 'N'}_${props.osm_id ?? `${lat.toFixed(5)}_${lng.toFixed(5)}`}`;
     if (seenIds.has(osmId)) continue;
     seenIds.add(osmId);
 
     const addrParts = [
-      tags['addr:street'],
-      tags['addr:housenumber'],
-      tags['addr:suburb'] ?? tags['addr:village'],
-      tags['addr:city'] ?? city,
+      props.street,
+      props.housenumber,
+      props.district,
+      props.city ?? city,
     ].filter(Boolean);
     const address = addrParts.length > 0 ? addrParts.join(', ') : `${city}, Jawa Timur`;
 
-    const types = [tags.amenity, tags.cuisine].filter(Boolean) as string[];
+    const types = [osmVal || 'restaurant'];
     const dup = await isDuplicate(osmId, lat, lng, name);
 
     items.push({
@@ -289,7 +316,7 @@ export async function previewOsmImport(
       address,
       lat,
       lng,
-      types: types.length > 0 ? types : ['restaurant'],
+      types,
       priceLevel: 'PRICE_LEVEL_INEXPENSIVE',
       googleRating: null,
       isDuplicate: dup,
