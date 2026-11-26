@@ -16,6 +16,7 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   int _currentIndex = 0;
   final _service = AdminService();
+  final _subPageVersion = ValueNotifier<int>(0);
 
   bool _loading = false;
   Map<String, dynamic> _stats = {};
@@ -63,6 +64,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             _wDistance = (w['distance'] as num?)?.toDouble() ?? 0.15;
             _wBudget = (w['budget'] as num?)?.toDouble() ?? 0.15;
           }
+          _subPageVersion.value++;
         });
       }
     } catch (e) {
@@ -80,7 +82,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     _userSearchQuery = q;
     try {
       final res = await _service.getUsers(q);
-      if (mounted) setState(() => _users = res);
+      if (mounted) {
+        setState(() {
+          _users = res;
+          _subPageVersion.value++;
+        });
+      }
     } catch (_) {}
   }
 
@@ -89,14 +96,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       case 0:
         return 'Statistik & Ringkasan';
       case 1:
-        return 'Kelola Pengguna';
+        return 'Verifikasi Tempat';
       case 2:
-        return 'Verifikasi Tempat Baru';
+        return 'Lengkapi Atribut';
       case 3:
-        return 'Lengkapi Atribut Tempat';
-      case 4:
-        return 'Moderasi Laporan';
-      case 5:
         return 'Pengaturan & Bobot';
       default:
         return 'Dashboard Admin';
@@ -135,7 +138,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
             ),
             TextButton(
-              onPressed: () => setState(() => _currentIndex = 3),
+              onPressed: () => setState(() => _currentIndex = 2),
               child: const Text('Lihat Semua'),
             ),
           ],
@@ -174,7 +177,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     ),
                     child: const Text('Tag kosong', style: TextStyle(fontSize: 11, color: Colors.amber, fontWeight: FontWeight.bold)),
                   ),
-                  onTap: () => setState(() => _currentIndex = 3),
+                  onTap: () => setState(() => _currentIndex = 2),
                 ),
               )),
 
@@ -187,7 +190,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             minimumSize: const Size.fromHeight(48),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          onPressed: () => setState(() => _currentIndex = 2),
+          onPressed: () => setState(() => _currentIndex = 1),
           icon: const Icon(Icons.verified, size: 18),
           label: const Text('Verifikasi dan Lengkapi Tempat', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
@@ -201,7 +204,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                onPressed: () => setState(() => _currentIndex = 4),
+                onPressed: _openReportsPage,
                 icon: const Icon(Icons.shield_outlined, size: 16),
                 label: const Text('Moderasi Ulasan', style: TextStyle(fontSize: 12)),
               ),
@@ -988,13 +991,60 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
+  void _openUsersPage() => _openSubPage('Kelola Pengguna', _buildUsersTab);
+
+  void _openReportsPage() => _openSubPage('Moderasi Laporan', _buildReportsTab);
+
+  void _openSubPage(String title, Widget Function() bodyBuilder) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Segarkan Data',
+                onPressed: _loadAll,
+              ),
+            ],
+          ),
+          body: ValueListenableBuilder<int>(
+            valueListenable: _subPageVersion,
+            builder: (_, __, ___) => bodyBuilder(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _subPageVersion.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(_currentTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
-          if (_currentIndex == 2)
+          IconButton(
+            icon: const Icon(Icons.people_outline),
+            tooltip: 'Kelola Pengguna',
+            onPressed: _openUsersPage,
+          ),
+          IconButton(
+            icon: Badge(
+              isLabelVisible: _reports.isNotEmpty,
+              label: Text('${_reports.length}'),
+              child: const Icon(Icons.shield_outlined),
+            ),
+            tooltip: 'Moderasi Laporan',
+            onPressed: _openReportsPage,
+          ),
+          if (_currentIndex == 1)
             IconButton(
               icon: const Icon(Icons.cloud_download_outlined),
               tooltip: 'Import dari Google Places',
@@ -1013,10 +1063,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               index: _currentIndex,
               children: [
                 _buildStatsTab(),
-                _buildUsersTab(),
                 _buildPendingTab(),
                 _buildUntaggedTab(),
-                _buildReportsTab(),
                 _buildConfigTab(),
               ],
             ),
@@ -1028,11 +1076,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
             label: 'Statistik',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Pengguna',
           ),
           NavigationDestination(
             icon: Badge(
@@ -1051,15 +1094,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             selectedIcon: const Icon(Icons.label),
             label: 'Atribut',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: _reports.isNotEmpty,
-              label: Text('${_reports.length}'),
-              child: const Icon(Icons.shield_outlined),
-            ),
-            selectedIcon: const Icon(Icons.shield),
-            label: 'Laporan',
           ),
           const NavigationDestination(
             icon: Icon(Icons.tune_outlined),
