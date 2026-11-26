@@ -74,12 +74,13 @@ class ProfileScreen extends ConsumerWidget {
             slivers: [
               // ── Sliver AppBar dengan gradasi & avatar ─────────────
               SliverAppBar(
-                expandedHeight: 220,
+                expandedHeight: 250,
                 pinned: true,
                 backgroundColor: _terracotta,
                 foregroundColor: Colors.white,
                 flexibleSpace: FlexibleSpaceBar(
                   background: _buildHeaderBanner(context, profile, ctrl),
+                  collapseMode: CollapseMode.pin,
                 ),
                 title: const Text(
                   'Profil & Pengaturan',
@@ -156,10 +157,14 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(height: 40),
+        child: Center(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 44),
 
             // ── Avatar dengan tombol kamera ───────────────────────
             GestureDetector(
@@ -234,15 +239,18 @@ class ProfileScreen extends ConsumerWidget {
                 color: profile.role == 'ADMIN' ? _green : Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                profile.role,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                child: Text(
+                  profile.role,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   ImageProvider _buildImageProvider(String url) {
