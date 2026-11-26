@@ -269,9 +269,6 @@ class HomeScreen extends ConsumerWidget {
               context.push('/what-to-eat');
               break;
             case 3:
-              context.push('/favorites');
-              break;
-            case 4:
               context.push('/profile');
               break;
           }
@@ -280,7 +277,6 @@ class HomeScreen extends ConsumerWidget {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Beranda'),
           NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Jelajah'),
           NavigationDestination(icon: Icon(Icons.lunch_dining_outlined), selectedIcon: Icon(Icons.lunch_dining), label: 'Makan Apa'),
-          NavigationDestination(icon: Icon(Icons.favorite_outline), selectedIcon: Icon(Icons.favorite), label: 'Favorit'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
         ],
       ),
