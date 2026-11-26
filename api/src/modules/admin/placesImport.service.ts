@@ -280,25 +280,16 @@ export async function previewOsmImport(
 ): Promise<ImportPreviewItem[]> {
   const GERBANG_BBOX = '112.45,-7.55,112.88,-7.05';
   const cityBbox = CITY_PHOTON_BBOX[city] ?? GERBANG_BBOX;
-  const rawQuery = keywords.join(' ').trim();
+  const rawQuery = keywords.join(' ').replace(/-/g, ' ').trim();
   if (!rawQuery) return [];
 
-  const words = rawQuery.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
-  const mainWord = words.length > 1 ? words[words.length - 1] : rawQuery;
+  const words = rawQuery.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
 
   let features = await fetchPhoton(rawQuery, cityBbox);
-
-  // Jika frasa multi-kata (misal "nasi pecel") terlalu spesifik, coba kata kunci utama ("pecel")
-  if (features.length === 0 && words.length > 1) {
-    features = await fetchPhoton(mainWord, cityBbox);
-  }
 
   // Jika di kota target (misal Sidoarjo/Gresik) data OSM kosong, perluas ke Surabaya & sekitarnya
   if (features.length === 0 && cityBbox !== GERBANG_BBOX) {
     features = await fetchPhoton(rawQuery, GERBANG_BBOX);
-    if (features.length === 0 && words.length > 1) {
-      features = await fetchPhoton(mainWord, GERBANG_BBOX);
-    }
   }
 
   const seenIds = new Set<string>();
@@ -310,12 +301,14 @@ export async function previewOsmImport(
     const name = props.name?.trim();
     if (!name || !coords || coords.length < 2) continue;
 
-    // Wajib tempat kuliner asli & namanya relevan dengan kata kunci
+    // Wajib tempat kuliner asli & namanya harus cocok dengan SEMUA kata kunci
     const osmVal = (props.osm_value ?? '').toLowerCase();
     if (!CULINARY_OSM_VALUES.has(osmVal)) continue;
 
-    const nameLower = name.toLowerCase();
-    const matchesKeyword = words.length === 0 || words.some((w) => nameLower.includes(w));
+    const nameLower = name.toLowerCase().replace(/-/g, ' ');
+    const matchesKeyword =
+      nameLower.includes(rawQuery.toLowerCase()) ||
+      (words.length > 0 && words.every((w) => nameLower.includes(w)));
     if (!matchesKeyword) continue;
 
     const lng = coords[0];
