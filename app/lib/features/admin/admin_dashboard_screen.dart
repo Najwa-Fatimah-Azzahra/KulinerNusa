@@ -15,6 +15,7 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   int _currentIndex = 0;
+  String _pendingFilter = 'ALL'; // ALL, USER, IMPORT
   final _service = AdminService();
   final _subPageVersion = ValueNotifier<int>(0);
 
@@ -94,161 +95,320 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   String get _currentTitle {
     switch (_currentIndex) {
       case 0:
-        return 'Statistik & Ringkasan';
+        return 'Dashboard Admin';
       case 1:
-        return 'Verifikasi Tempat';
+        return 'Verifikasi tempat';
       case 2:
-        return 'Lengkapi Atribut';
+        return 'Lengkapi atribut';
       case 3:
-        return 'Pengaturan & Bobot';
+        return 'Bobot skor rekomendasi';
       default:
         return 'Dashboard Admin';
     }
   }
 
-  // ── Tab 0: Ringkasan & KPI (Mockup 10) ──────────────────────────────────────
-  Widget _buildStatsTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // 4 Kartu KPI Ringkas (2x2 Grid)
-        Row(
-          children: [
-            _buildStatCard('Pengguna', '${_stats['totalUsers'] ?? 0}', Icons.people_outline, const Color(0xFFC84825)),
-            const SizedBox(width: 12),
-            _buildStatCard('Tempat', '${_stats['totalPlaces'] ?? 0}', Icons.storefront_outlined, const Color(0xFF2E6B4D)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _buildStatCard('Ulasan', '${_stats['totalReviews'] ?? 0}', Icons.rate_review_outlined, Colors.indigo),
-            const SizedBox(width: 12),
-            _buildStatCard('Menunggu', '${_stats['pendingPlaces'] ?? 0}', Icons.pending_actions_outlined, Colors.orange.shade800),
-          ],
-        ),
-        const SizedBox(height: 24),
+  String get _currentSubtitle {
+    switch (_currentIndex) {
+      case 0:
+        return 'Halo, Administrator';
+      case 1:
+        return '${_pendingPlaces.length} menunggu';
+      case 2:
+        return '${_untaggedPlaces.length} tempat perlu dilengkapi';
+      case 3:
+        return 'Total harus 100%';
+      default:
+        return '';
+    }
+  }
 
-        // ── Bagian: Perlu Dilengkapi ──────────────────────────────────
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Perlu Dilengkapi',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
-            ),
-            TextButton(
-              onPressed: () => setState(() => _currentIndex = 2),
-              child: const Text('Lihat Semua'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        if (_untaggedPlaces.isEmpty && _pendingPlaces.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFEAE5DC)),
-            ),
-            child: const Center(
-              child: Text('Semua data tempat sudah lengkap & terverifikasi!', style: TextStyle(color: Colors.grey)),
-            ),
-          )
-        else
-          ..._untaggedPlaces.take(3).map((p) => Card(
-                elevation: 0,
-                margin: const EdgeInsets.only(bottom: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFEAE5DC)),
-                ),
-                child: ListTile(
-                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: Text('${p.city} • ${p.address}', style: const TextStyle(fontSize: 12, color: Colors.grey), maxLines: 1),
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.amber.shade300),
-                    ),
-                    child: const Text('Tag kosong', style: TextStyle(fontSize: 11, color: Colors.amber, fontWeight: FontWeight.bold)),
-                  ),
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-              )),
-
-        const SizedBox(height: 16),
-
-        // ── Tombol Aksi Utama (Sesuai Mockup 10) ──────────────────────────
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFC84825),
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          onPressed: () => setState(() => _currentIndex = 1),
-          icon: const Icon(Icons.verified, size: 18),
-          label: const Text('Verifikasi dan Lengkapi Tempat', style: TextStyle(fontWeight: FontWeight.bold)),
-        ),
-        const SizedBox(height: 10),
-
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: _openReportsPage,
-                icon: const Icon(Icons.shield_outlined, size: 16),
-                label: const Text('Moderasi Ulasan', style: TextStyle(fontSize: 12)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: _openImportScreen,
-                icon: const Icon(Icons.cloud_download_outlined, size: 16),
-                label: const Text('Import Google', style: TextStyle(fontSize: 12)),
-              ),
-            ),
-          ],
+  BoxDecoration _elevatedCardDecoration({Color? color, List<Color>? gradientColors, Color? borderColor}) {
+    return BoxDecoration(
+      color: gradientColors == null ? (color ?? Colors.white) : null,
+      gradient: gradientColors != null
+          ? LinearGradient(
+              colors: gradientColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            )
+          : null,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: borderColor ?? const Color(0xFFEDE6DC)),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF3E2723).withValues(alpha: 0.06),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
         ),
       ],
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFEAE5DC)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  // ── Tab 0: Ringkasan & KPI (Sesuai Mockup) ──────────────────────────────────
+  Widget _buildStatsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // 4 Kartu KPI Pastel Gradasi & Timbul (2x2 Grid)
+        Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF7A726D), fontWeight: FontWeight.w500)),
-                Icon(icon, color: color, size: 18),
-              ],
+            _buildStatCard(
+              label: 'Pengguna',
+              value: '${_stats['totalUsers'] ?? 0}',
+              sublabel: 'Akun terdaftar',
+              icon: Icons.people_outline,
+              accent: const Color(0xFF1D5FB8),
+              gradientColors: const [Color(0xFFEAF3FE), Color(0xFFF6FAFF)],
+              onTap: _openUsersPage,
             ),
-            const SizedBox(height: 8),
-            Text(value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color)),
+            const SizedBox(width: 12),
+            _buildStatCard(
+              label: 'Tempat',
+              value: '${_stats['totalPlaces'] ?? 0}',
+              sublabel: 'Kuliner terdata',
+              icon: Icons.location_on_outlined,
+              accent: const Color(0xFF2E6B4D),
+              gradientColors: const [Color(0xFFE8F5EE), Color(0xFFF5FBF7)],
+              onTap: () => setState(() => _currentIndex = 2),
+            ),
           ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _buildStatCard(
+              label: 'Ulasan',
+              value: '${_stats['totalReviews'] ?? 0}',
+              sublabel: '${_reports.length} dilaporkan',
+              icon: Icons.chat_bubble_outline,
+              accent: const Color(0xFF6B3FA0),
+              gradientColors: const [Color(0xFFF3EEFA), Color(0xFFFAF8FD)],
+              onTap: _openReportsPage,
+            ),
+            const SizedBox(width: 12),
+            _buildStatCard(
+              label: 'Menunggu',
+              value: '${_stats['pendingPlaces'] ?? _pendingPlaces.length}',
+              sublabel: 'Perlu verifikasi',
+              icon: Icons.access_time,
+              accent: const Color(0xFFC84825),
+              gradientColors: const [Color(0xFFFDF0E9), Color(0xFFFFF8F4)],
+              onTap: () => setState(() => _currentIndex = 1),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // ── Kartu "Perlu perhatian" (Timbul) ──────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Perlu perhatian',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 12),
+              _buildAttentionRow(
+                icon: Icons.access_time,
+                iconBg: const Color(0xFFFDF0E9),
+                iconColor: const Color(0xFFC84825),
+                title: 'Menunggu verifikasi',
+                subtitle: 'Tempat baru dari pengguna dan import',
+                count: _pendingPlaces.length,
+                badgeColor: const Color(0xFFC84825),
+                onTap: () => setState(() => _currentIndex = 1),
+              ),
+              const Divider(height: 18, color: Color(0xFFF2ECE4)),
+              _buildAttentionRow(
+                icon: Icons.local_offer_outlined,
+                iconBg: const Color(0xFFF3EEFA),
+                iconColor: const Color(0xFF6B3FA0),
+                title: 'Atribut belum lengkap',
+                subtitle: 'Berkuah, pedas, waktu cocok',
+                count: _untaggedPlaces.length,
+                badgeColor: const Color(0xFF6B3FA0),
+                onTap: () => setState(() => _currentIndex = 2),
+              ),
+              const Divider(height: 18, color: Color(0xFFF2ECE4)),
+              _buildAttentionRow(
+                icon: Icons.flag_outlined,
+                iconBg: const Color(0xFFFCECEC),
+                iconColor: const Color(0xFFB92B27),
+                title: 'Laporan ulasan',
+                subtitle: 'Perlu dimoderasi',
+                count: _reports.length,
+                badgeColor: const Color(0xFFB92B27),
+                onTap: _openReportsPage,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // ── Kartu Aksi Cepat Import & Kelola ──────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Aksi Cepat',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFC84825),
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _openImportScreen,
+                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
+                  label: const Text('Import Tempat (OpenStreetMap / Google)', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2E6B4D),
+                        side: const BorderSide(color: Color(0xFF2E6B4D)),
+                        minimumSize: const Size.fromHeight(42),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: _openUsersPage,
+                      icon: const Icon(Icons.people_outline, size: 16),
+                      label: const Text('Kelola Pengguna', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF6B3FA0),
+                        side: const BorderSide(color: Color(0xFF6B3FA0)),
+                        minimumSize: const Size.fromHeight(42),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: _openReportsPage,
+                      icon: const Icon(Icons.shield_outlined, size: 16),
+                      label: const Text('Moderasi Ulasan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildAttentionRow({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required int count,
+    required Color badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF2D2522))),
+                  Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF7A726D))),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: badgeColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$count',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required String label,
+    required String value,
+    required String sublabel,
+    required IconData icon,
+    required Color accent,
+    required List<Color> gradientColors,
+    VoidCallback? onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: _elevatedCardDecoration(
+            gradientColors: gradientColors,
+            borderColor: accent.withValues(alpha: 0.15),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF4A423E), fontWeight: FontWeight.w600)),
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 16),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: accent, height: 1.1)),
+              const SizedBox(height: 4),
+              Text(sublabel, style: const TextStyle(fontSize: 11, color: Color(0xFF7A726D))),
+            ],
+          ),
         ),
       ),
     );
@@ -452,133 +612,156 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
-  // ── Tab 2: Verifikasi Tempat ────────────────────────────────────────────────
+  // ── Tab 1: Verifikasi Tempat (Sesuai Mockup Page 3) ─────────────────────────
   Widget _buildPendingTab() {
+    final userCount = _pendingPlaces.where((p) => p.source != 'GOOGLE_PLACES').length;
+    final googleCount = _pendingPlaces.where((p) => p.source == 'GOOGLE_PLACES').length;
+    final filtered = _pendingPlaces.where((p) {
+      if (_pendingFilter == 'USER') return p.source != 'GOOGLE_PLACES';
+      if (_pendingFilter == 'IMPORT') return p.source == 'GOOGLE_PLACES';
+      return true;
+    }).toList();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Banner Import Google Places
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.only(bottom: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.blue.shade200),
+        // ── Filter Pills (Semua / Pengguna / Google Places) ──────────────
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildFilterPill('Semua (${_pendingPlaces.length})', 'ALL'),
+              const SizedBox(width: 8),
+              _buildFilterPill('Pengguna ($userCount)', 'USER'),
+              const SizedBox(width: 8),
+              _buildFilterPill('Google / OSM ($googleCount)', 'IMPORT'),
+            ],
           ),
-          color: Colors.blue.shade50.withValues(alpha: 0.5),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
+        ),
+        const SizedBox(height: 14),
+
+        if (filtered.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+            decoration: _elevatedCardDecoration(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.cloud_download, color: Colors.blue.shade700, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Import Tempat Otomatis', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(height: 2),
-                      Text('Tarik data kuliner via Google Places API', style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
-                    ],
-                  ),
-                ),
-                FilledButton.tonalIcon(
-                  icon: const Icon(Icons.add, size: 14),
-                  label: const Text('Import', style: TextStyle(fontSize: 12)),
+                const Icon(Icons.check_circle_outline, size: 56, color: Color(0xFF2E6B4D)),
+                const SizedBox(height: 12),
+                const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                const Text('Tidak ada antrean tempat baru pada filter ini.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC84825)),
                   onPressed: _openImportScreen,
+                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
+                  label: const Text('Import Tempat Baru'),
                 ),
               ],
             ),
-          ),
-        ),
-
-        if (_pendingPlaces.isEmpty)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_outline, size: 64, color: Colors.green.shade400),
-                  const SizedBox(height: 12),
-                  const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  const Text('Tidak ada antrean tempat baru dari pengguna saat ini.', style: TextStyle(color: Colors.grey)),
-                ],
-              ),
-            ),
           )
         else
-          ..._pendingPlaces.map((p) {
+          ...filtered.map((p) {
             final isGoogle = p.source == 'GOOGLE_PLACES';
-            return Card(
+            final hasAttrs = p.kuah || p.hangat || p.dingin || p.pedas > 0 || p.manis > 0 || p.gurih > 0;
+            return Container(
               margin: const EdgeInsets.only(bottom: 12),
-              elevation: 0.5,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: isGoogle ? Colors.blue.shade200 : Colors.orange.shade200),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              padding: const EdgeInsets.all(16),
+              decoration: _elevatedCardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          p.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
                         ),
-                        Row(
-                          children: [
-                            if (isGoogle) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                margin: const EdgeInsets.only(right: 6),
-                                decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(6)),
-                                child: const Text('GOOGLE', style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold)),
-                              ),
-                            ],
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
-                              child: const Text('PENDING', style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: isGoogle ? const Color(0xFFE6F0FA) : const Color(0xFFE8F5EE),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text('${p.city} • ${p.address}', style: const TextStyle(fontSize: 13, color: Colors.black87)),
-                    Text('Kisaran Harga: ${p.priceRangeFormatted}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    if (p.signatureMenu.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text('Menu: ${p.signatureMenu.join(', ')}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        child: Text(
+                          isGoogle ? 'Google / OSM' : 'Pengguna',
+                          style: TextStyle(
+                            color: isGoogle ? const Color(0xFF1D5FB8) : const Color(0xFF2E6B4D),
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.close, color: Colors.red, size: 16),
-                          label: const Text('Tolak', style: TextStyle(color: Colors.red)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${p.address}, ${p.city}', style: const TextStyle(fontSize: 13, color: Color(0xFF7A726D))),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Atribut: ${hasAttrs ? "lengkap" : "belum lengkap"} • ${p.priceRangeFormatted}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF4A423E)),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFA62C22),
+                            side: const BorderSide(color: Color(0xFFA62C22)),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
                           onPressed: () => _rejectPlace(p.id),
+                          child: const Text('Tolak', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton.icon(
-                          icon: const Icon(Icons.check, size: 16),
-                          label: const Text('Verifikasi & Terbitkan'),
-                          style: FilledButton.styleFrom(backgroundColor: Colors.green),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF2E6B4D),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
                           onPressed: () => _verifyPlace(p.id),
+                          child: const Text('Verifikasi', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             );
           }),
       ],
+    );
+  }
+
+  Widget _buildFilterPill(String label, String value) {
+    final selected = _pendingFilter == value;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? Colors.white : const Color(0xFF4A423E),
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+        ),
+      ),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: const Color(0xFFC84825),
+      backgroundColor: Colors.white,
+      side: BorderSide(color: selected ? const Color(0xFFC84825) : const Color(0xFFE5DDD3)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      onSelected: (_) => setState(() => _pendingFilter = value),
     );
   }
 
@@ -873,57 +1056,81 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
-          color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
-          elevation: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                const Icon(Icons.tune, color: Colors.indigo),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Ubah konfigurasi bobot scoring rekomendasi kuliner secara real-time. Total seluruh bobot harus pas 100%.',
-                    style: TextStyle(color: Colors.grey.shade800, fontSize: 13),
+        // ── Kartu Bobot Skor (Timbul) ────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildWeightSlider('Selera', _wTaste, (v) => setState(() => _wTaste = v)),
+              _buildWeightSlider('Cuaca', _wWeather, (v) => setState(() => _wWeather = v)),
+              _buildWeightSlider('Waktu makan', _wTime, (v) => setState(() => _wTime = v)),
+              _buildWeightSlider('Jarak', _wDistance, (v) => setState(() => _wDistance = v)),
+              _buildWeightSlider('Budget', _wBudget, (v) => setState(() => _wBudget = v)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isTotalValid ? const Color(0xFFE8F5EE) : const Color(0xFFFCECEC),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'Total ${(total * 100).toStringAsFixed(0)}%',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: isTotalValid ? const Color(0xFF2E6B4D) : const Color(0xFFB92B27),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _buildWeightSlider('Selera & Preferensi Rasa (Taste)', _wTaste, (v) => setState(() => _wTaste = v)),
-        _buildWeightSlider('Konteks Cuaca (Weather)', _wWeather, (v) => setState(() => _wWeather = v)),
-        _buildWeightSlider('Waktu Makan (Time Context)', _wTime, (v) => setState(() => _wTime = v)),
-        _buildWeightSlider('Jarak Lokasi (Distance)', _wDistance, (v) => setState(() => _wDistance = v)),
-        _buildWeightSlider('Kesesuaian Budget', _wBudget, (v) => setState(() => _wBudget = v)),
-        const Divider(height: 28),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Total Bobot:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(
-              '${(total * 100).toStringAsFixed(1)}%',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: isTotalValid ? Colors.green : Colors.red,
               ),
-            ),
-          ],
-        ),
-        if (!isTotalValid) ...[
-          const SizedBox(height: 4),
-          const Text(
-            'Total bobot wajib tepat 100% agar dapat disimpan ke database.',
-            style: TextStyle(color: Colors.red, fontSize: 12),
+              if (!isTotalValid) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Total bobot wajib tepat 100% agar dapat disimpan.',
+                  style: TextStyle(color: Color(0xFFB92B27), fontSize: 12),
+                ),
+              ],
+            ],
           ),
-        ],
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          icon: const Icon(Icons.save),
-          label: const Text('Simpan Konfigurasi Bobot'),
+        ),
+        const SizedBox(height: 14),
+
+        // ── Kartu Aturan Cuaca (Sesuai Mockup Page 6) ────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Aturan cuaca', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522))),
+              SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Hujan atau mendung', style: TextStyle(fontSize: 13, color: Color(0xFF4A423E))),
+                  Text('kuah dan hangat naik', style: TextStyle(fontSize: 13, color: Color(0xFF1D5FB8), fontWeight: FontWeight.w600)),
+                ],
+              ),
+              Divider(height: 20, color: Color(0xFFF2ECE4)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Panas 32°C ke atas', style: TextStyle(fontSize: 13, color: Color(0xFF4A423E))),
+                  Text('dingin naik', style: TextStyle(fontSize: 13, color: Color(0xFFC84825), fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFC84825),
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           onPressed: !isTotalValid
               ? null
               : () async {
@@ -948,23 +1155,23 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     }
                   }
                 },
+          child: const Text('Simpan perubahan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
         ),
-        const SizedBox(height: 36),
-        const Divider(),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
-          icon: const Icon(Icons.logout, color: Colors.red),
-          label: const Text('Keluar dari Akun Admin', style: TextStyle(color: Colors.red)),
+          icon: const Icon(Icons.logout, color: Color(0xFFA62C22)),
+          label: const Text('Keluar dari Akun Admin', style: TextStyle(color: Color(0xFFA62C22), fontWeight: FontWeight.w600)),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Colors.red),
-            minimumSize: const Size.fromHeight(48),
+            side: const BorderSide(color: Color(0xFFA62C22)),
+            minimumSize: const Size.fromHeight(46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           onPressed: () async {
             await ref.read(authControllerProvider.notifier).logout();
             if (mounted) context.go('/login');
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -976,16 +1183,24 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-            Text('${(value * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Color(0xFF2D2522))),
+            Text('${(value * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF2D2522))),
           ],
         ),
-        Slider(
-          value: value,
-          min: 0.0,
-          max: 1.0,
-          divisions: 20,
-          onChanged: onChanged,
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: const Color(0xFFC84825),
+            inactiveTrackColor: const Color(0xFFF3EBE2),
+            thumbColor: const Color(0xFFC84825),
+            trackHeight: 6,
+          ),
+          child: Slider(
+            value: value,
+            min: 0.0,
+            max: 1.0,
+            divisions: 20,
+            onChanged: onChanged,
+          ),
         ),
       ],
     );
@@ -1027,35 +1242,79 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_currentTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.people_outline),
-            tooltip: 'Kelola Pengguna',
-            onPressed: _openUsersPage,
-          ),
-          IconButton(
-            icon: Badge(
-              isLabelVisible: _reports.isNotEmpty,
-              label: Text('${_reports.length}'),
-              child: const Icon(Icons.shield_outlined),
+      backgroundColor: const Color(0xFFFAF6F1),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(76),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFC84825), Color(0xFF963218)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            tooltip: 'Moderasi Laporan',
-            onPressed: _openReportsPage,
           ),
-          if (_currentIndex == 1)
-            IconButton(
-              icon: const Icon(Icons.cloud_download_outlined),
-              tooltip: 'Import dari Google Places',
-              onPressed: _openImportScreen,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  if (Navigator.of(context).canPop())
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _currentTitle,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 19),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (_currentSubtitle.isNotEmpty)
+                          Text(
+                            _currentSubtitle,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.people_outline, color: Colors.white),
+                    tooltip: 'Kelola Pengguna',
+                    onPressed: _openUsersPage,
+                  ),
+                  IconButton(
+                    icon: Badge(
+                      isLabelVisible: _reports.isNotEmpty,
+                      label: Text('${_reports.length}'),
+                      child: const Icon(Icons.shield_outlined, color: Colors.white),
+                    ),
+                    tooltip: 'Moderasi Laporan',
+                    onPressed: _openReportsPage,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.cloud_download_outlined, color: Colors.white),
+                    tooltip: 'Import Tempat',
+                    onPressed: _openImportScreen,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh, color: Colors.white),
+                    tooltip: 'Segarkan Data',
+                    onPressed: _loadAll,
+                  ),
+                ],
+              ),
             ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Segarkan Data',
-            onPressed: _loadAll,
           ),
-        ],
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
