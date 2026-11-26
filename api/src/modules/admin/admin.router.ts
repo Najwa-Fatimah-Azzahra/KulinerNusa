@@ -118,6 +118,7 @@ router.get('/places/pending', async (_req: Request, res: Response, next: NextFun
   try {
     const places = await prisma.place.findMany({
       where: { status: 'PENDING' },
+      include: { photos: { select: { url: true } } },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
@@ -158,7 +159,11 @@ router.get('/admin/places/untagged', async (_req: Request, res: Response, next: 
   try {
     const places = await prisma.place.findMany({
       where: { taggedByAdmin: false },
-      orderBy: { createdAt: 'desc' },
+      include: { photos: { select: { url: true } } },
+      orderBy: [
+        { id: 'asc' },
+        { createdAt: 'desc' },
+      ],
       take: 50,
     });
     res.json({ success: true, data: places });
@@ -172,7 +177,11 @@ router.get('/places/untagged', async (_req: Request, res: Response, next: NextFu
   try {
     const places = await prisma.place.findMany({
       where: { taggedByAdmin: false },
-      orderBy: { createdAt: 'desc' },
+      include: { photos: { select: { url: true } } },
+      orderBy: [
+        { id: 'asc' },
+        { createdAt: 'desc' },
+      ],
       take: 50,
     });
     res.json({ success: true, data: places });

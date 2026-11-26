@@ -70,13 +70,36 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final ctrl = ref.read(exploreControllerProvider.notifier);
     final scheme = Theme.of(context).colorScheme;
 
-    // Geser peta otomatis jika koordinat pusat berubah (misal ganti filter kota)
+    // Geser peta otomatis jika koordinat pusat berubah atau setelah hasil filter/cari selesai dimuat
     ref.listen<ExploreState>(exploreControllerProvider, (prev, next) {
       if (prev != null &&
           (prev.centerLat != next.centerLat || prev.centerLng != next.centerLng)) {
         try {
           _mapController.move(LatLng(next.centerLat, next.centerLng), 13.0);
         } catch (_) {}
+      }
+
+      if (next.isMapView &&
+          prev?.places is AsyncLoading &&
+          next.places is AsyncData<List<PlaceModel>>) {
+        final list = next.places.valueOrNull ?? [];
+        if (list.isNotEmpty) {
+          try {
+            if (list.length == 1) {
+              _mapController.move(LatLng(list[0].lat, list[0].lng), 15.0);
+            } else {
+              final points = list.map((p) => LatLng(p.lat, p.lng)).toList();
+              final bounds = LatLngBounds.fromPoints(points);
+              _mapController.fitCamera(
+                CameraFit.bounds(
+                  bounds: bounds,
+                  padding: const EdgeInsets.fromLTRB(48, 96, 48, 48),
+                  maxZoom: 15.0,
+                ),
+              );
+            }
+          } catch (_) {}
+        }
       }
     });
 

@@ -113,7 +113,8 @@ export async function savePreferences(userId: string, input: PreferencesInput) {
     // Upsert dijalankan di luar transaksi karena tidak bisa di-batch
   ]);
 
-  // Upsert taste profile di luar transaksi
+  // Hapus tag profil selera lama agar masakan favorit selalu sinkron dengan pilihan onboarding terbaru
+  await prisma.tasteProfile.deleteMany({ where: { userId } });
   const ops = toUpsertOps(userId, weights);
   for (const op of ops) {
     await prisma.tasteProfile.upsert(op);
@@ -156,10 +157,15 @@ export async function getTasteProfile(userId: string) {
   const gurih = profileMap['gurih'] ?? 0.7;
 
   const systemTags = new Set(['pedas', 'kuah', 'manis', 'gurih', 'halal', 'murah', 'sedang', 'mahal', 'hangat', 'dingin', 'berat', 'ringan']);
-  const topCuisines = user.tasteProfile
+  let topCuisines = user.tasteProfile
     .filter((t) => !systemTags.has(t.tagKey.toLowerCase()))
     .map((t) => ({ name: t.tagKey, weight: t.weight }))
-    .slice(0, 5);
+    .slice(0, 10);
+
+  // Fallback/sinkronisasi jika tasteProfile kosong namun cuisinePrefs ada dari onboarding
+  if (topCuisines.length === 0 && user.cuisinePrefs.length > 0) {
+    topCuisines = user.cuisinePrefs.map((c) => ({ name: c.cuisine, weight: 0.8 }));
+  }
 
   return {
     attributes: {

@@ -102,17 +102,6 @@ class HomeScreen extends ConsumerWidget {
         title: Image.asset('assets/images/logo.jpg', height: 40, fit: BoxFit.contain),
         centerTitle: false,
         actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.tune_outlined, size: 20),
-            tooltip: 'Mode Simulasi',
-            onSelected: (mode) => ref.read(demoModeProvider.notifier).state = mode,
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'REALTIME', child: Text('⚡ Cuaca Asli')),
-              const PopupMenuItem(value: 'RAIN', child: Text('🌧️ Simulasi Hujan')),
-              const PopupMenuItem(value: 'HOT', child: Text('☀️ Simulasi Panas')),
-              const PopupMenuItem(value: 'NIGHT', child: Text('🌙 Simulasi Malam')),
-            ],
-          ),
           IconButton(
             icon: const Icon(Icons.favorite_border),
             tooltip: 'Favorit Saya',
@@ -183,18 +172,9 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 4),
 
             // ── Bagian: Rekomendasi Untukmu ─────────────────────────
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Rekomendasi Untukmu ✨',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                TextButton(
-                  onPressed: () => context.push('/explore'),
-                  child: const Text('Lihat Peta'),
-                ),
-              ],
+            Text(
+              'Rekomendasi Untukmu ✨',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             recsAsync.when(
@@ -339,15 +319,6 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (w.isFallback)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text('Offline', style: TextStyle(fontSize: 10, color: Colors.white)),
-                ),
             ],
           ),
           const SizedBox(height: 12),

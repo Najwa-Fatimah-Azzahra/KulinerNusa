@@ -32,7 +32,7 @@ class _WhatToEatScreenState extends ConsumerState<WhatToEatScreen>
     'Semua',
     'Kuah',
     'Pedas',
-    'Manis',
+    'Cemilan Manis',
     'Camilan',
     'Rawon',
     'Soto',

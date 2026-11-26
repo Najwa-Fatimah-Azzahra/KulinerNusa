@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../onboarding/onboarding_controller.dart';
 import 'profile_service.dart';
 
 class TasteProfileScreen extends StatefulWidget {
@@ -161,7 +162,8 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
                   runSpacing: 8,
                   children: topCuisines.map((c) {
                     final map = c as Map<String, dynamic>;
-                    final name = map['name'] as String? ?? '';
+                    final rawName = map['name'] as String? ?? '';
+                    final label = kCuisines[rawName] ?? rawName;
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
@@ -169,7 +171,7 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        name,
+                        label,
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                     );
@@ -183,7 +185,10 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
                   minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: () => context.push('/onboarding'),
+                onPressed: () async {
+                  await context.push('/onboarding');
+                  _load();
+                },
                 child: const Text('Edit Preferensi', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 10),

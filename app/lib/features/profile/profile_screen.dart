@@ -96,7 +96,7 @@ class ProfileScreen extends ConsumerWidget {
                     // ── Kartu Preferensi Kuliner ──────────────────────
                     _sectionLabel('🍽️ Preferensi Kuliner'),
                     const SizedBox(height: 8),
-                    _buildPreferencesCard(context, profile),
+                    _buildPreferencesCard(context, profile, ctrl),
                     const SizedBox(height: 20),
 
                     // ── Kartu Profil Selera ───────────────────────────
@@ -274,7 +274,7 @@ class ProfileScreen extends ConsumerWidget {
   // ══════════════════════════════════════════════════════════════════════════
   // KARTU PREFERENSI KULINER
   // ══════════════════════════════════════════════════════════════════════════
-  Widget _buildPreferencesCard(BuildContext context, UserProfileModel profile) {
+  Widget _buildPreferencesCard(BuildContext context, UserProfileModel profile, ProfileController ctrl) {
     final spiceLabel = profile.spiceLevel < kSpiceLabels.length
         ? kSpiceLabels[profile.spiceLevel]
         : 'Level ${profile.spiceLevel}';
@@ -298,7 +298,10 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
               TextButton(
-                onPressed: () => context.push('/onboarding'),
+                onPressed: () async {
+                  await context.push('/onboarding');
+                  await ctrl.load();
+                },
                 style: TextButton.styleFrom(foregroundColor: _terracotta),
                 child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
@@ -386,7 +389,10 @@ class ProfileScreen extends ConsumerWidget {
             const Text('Profil selera masih kosong.')
           else
             Column(
-              children: profile.tasteProfile.take(6).map((t) {
+              children: profile.tasteProfile
+                  .where((t) => !{'halal', 'murah', 'sedang', 'mahal'}.contains(t.tagKey.toLowerCase()))
+                  .take(6)
+                  .map((t) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(

@@ -229,22 +229,31 @@ export async function getWhatToEat(input: WhatToEatInput): Promise<Recommendatio
     demoHour: input.demoHour,
   });
 
-  // Jika ada preferensi cepat (misal: 'bebek', 'kuah', 'pedas', 'manis', 'camilan', atau masakan tertentu)
+  // Jika ada preferensi cepat (misal: 'bebek', 'kuah', 'pedas', 'cemilan manis', 'camilan', atau masakan tertentu)
   if (input.preference) {
     const pref = input.preference.trim().toLowerCase();
 
-    const isMatch = (place: any) =>
-      (place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
-      (place.name || '').toLowerCase().includes(pref) ||
-      (pref === 'kuah' && place.kuah) ||
-      (pref === 'pedas' && place.pedas >= 2) ||
-      (pref === 'manis' && place.manis >= 2) ||
-      (pref === 'camilan' && place.type === 'camilan');
+    const isMatch = (place: any) => {
+      if (pref === 'cemilan manis' || pref === 'camilan manis' || pref === 'manis') {
+        return (
+          (place.type === 'camilan' || place.type === 'minuman') &&
+          (place.manis ?? 0) >= 2 &&
+          (place.pedas ?? 0) <= 1
+        );
+      }
+      if (pref === 'camilan') {
+        return place.type === 'camilan';
+      }
+      return (
+        (place.cuisine || []).some((c: string) => c.toLowerCase().includes(pref)) ||
+        (place.name || '').toLowerCase().includes(pref) ||
+        (pref === 'kuah' && place.kuah) ||
+        (pref === 'pedas' && place.pedas >= 2)
+      );
+    };
 
     const matched = candidates.filter((c) => isMatch(c.place));
-    if (matched.length > 0) {
-      return matched.slice(0, 3);
-    }
+    return matched.slice(0, 3);
   }
 
   return candidates.slice(0, 3);
