@@ -328,9 +328,11 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Ditemukan: $totalCount ($newCount baru, $dupCount duplikat)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  Expanded(
+                    child: Text(
+                      'Ditemukan: $totalCount ($newCount baru, $dupCount duplikat)',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
                   ),
                   Row(
                     children: [

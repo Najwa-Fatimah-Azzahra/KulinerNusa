@@ -232,8 +232,19 @@ const CULINARY_OSM_VALUES = new Set([
   'biergarten',
 ]);
 
+const OSM_FOOD_TAGS = [
+  'amenity:restaurant',
+  'amenity:fast_food',
+  'amenity:cafe',
+  'amenity:food_court',
+  'amenity:ice_cream',
+  'amenity:bakery',
+]
+  .map((t) => `osm_tag=${encodeURIComponent(t)}`)
+  .join('&');
+
 async function fetchPhoton(q: string, bbox: string) {
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=${bbox}&limit=25`;
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=${bbox}&limit=25&${OSM_FOOD_TAGS}`;
   const res = await fetch(url, {
     headers: {
       'Accept': 'application/json',
@@ -267,16 +278,27 @@ export async function previewOsmImport(
   city: string,
   keywords: string[],
 ): Promise<ImportPreviewItem[]> {
-  const bbox = CITY_PHOTON_BBOX[city] ?? '112.45,-7.55,112.88,-7.05';
+  const GERBANG_BBOX = '112.45,-7.55,112.88,-7.05';
+  const cityBbox = CITY_PHOTON_BBOX[city] ?? GERBANG_BBOX;
   const rawQuery = keywords.join(' ').trim();
   if (!rawQuery) return [];
 
-  let features = await fetchPhoton(rawQuery, bbox);
+  const words = rawQuery.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
+  const mainWord = words.length > 1 ? words[words.length - 1] : rawQuery;
 
-  // Jika frasa multi-kata (misal "nasi pecel") terlalu spesifik, coba kata kunci utama terakhir ("pecel")
-  const words = rawQuery.split(/\s+/).filter((w) => w.length >= 3);
+  let features = await fetchPhoton(rawQuery, cityBbox);
+
+  // Jika frasa multi-kata (misal "nasi pecel") terlalu spesifik, coba kata kunci utama ("pecel")
   if (features.length === 0 && words.length > 1) {
-    features = await fetchPhoton(words[words.length - 1], bbox);
+    features = await fetchPhoton(mainWord, cityBbox);
+  }
+
+  // Jika di kota target (misal Sidoarjo/Gresik) data OSM kosong, perluas ke Surabaya & sekitarnya
+  if (features.length === 0 && cityBbox !== GERBANG_BBOX) {
+    features = await fetchPhoton(rawQuery, GERBANG_BBOX);
+    if (features.length === 0 && words.length > 1) {
+      features = await fetchPhoton(mainWord, GERBANG_BBOX);
+    }
   }
 
   const seenIds = new Set<string>();
@@ -288,10 +310,13 @@ export async function previewOsmImport(
     const name = props.name?.trim();
     if (!name || !coords || coords.length < 2) continue;
 
-    // Prioritaskan tempat kuliner (atau jika namanya memang mengandung kata kunci kuliner)
+    // Wajib tempat kuliner asli & namanya relevan dengan kata kunci
     const osmVal = (props.osm_value ?? '').toLowerCase();
-    const isFood = CULINARY_OSM_VALUES.has(osmVal) || props.osm_key === 'amenity' || props.osm_key === 'shop';
-    if (!isFood) continue;
+    if (!CULINARY_OSM_VALUES.has(osmVal)) continue;
+
+    const nameLower = name.toLowerCase();
+    const matchesKeyword = words.length === 0 || words.some((w) => nameLower.includes(w));
+    if (!matchesKeyword) continue;
 
     const lng = coords[0];
     const lat = coords[1];
