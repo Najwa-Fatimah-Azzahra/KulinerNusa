@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../models/place_model.dart';
 import '../auth/auth_controller.dart';
 import 'admin_service.dart';
@@ -27,6 +29,26 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   List<Map<String, dynamic>> _users = [];
   String _userSearchQuery = '';
 
+  // Lengkapi Atribut Form State (Mockup Page 2)
+  int _untaggedIndex = 0;
+  String _attrType = 'makanan_berat';
+  bool _attrKuah = false;
+  bool _attrDingin = false;
+  bool _attrHangat = false;
+  bool _attrBerat = false;
+  bool _attrRingan = false;
+  int _attrPedas = 0;
+  int _attrManis = 0;
+  int _attrGurih = 0;
+  bool _attrSarapan = false;
+  bool _attrSiang = false;
+  bool _attrMalam = false;
+  bool _attrCamilan = false;
+  int _attrPriceMin = 8000;
+  int _attrPriceMax = 18000;
+  List<String> _attrPhotos = [];
+  bool _savingAttr = false;
+
   // Config weights
   double _wTaste = 0.35;
   double _wWeather = 0.20;
@@ -38,6 +60,31 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   void initState() {
     super.initState();
     _loadAll();
+  }
+
+  void _initUntaggedForm(int idx) {
+    if (_untaggedPlaces.isEmpty) return;
+    final clamped = idx.clamp(0, _untaggedPlaces.length - 1);
+    final p = _untaggedPlaces[clamped];
+    _untaggedIndex = clamped;
+    _attrType = (p.type.isNotEmpty && ['makanan_berat', 'camilan', 'minuman'].contains(p.type))
+        ? p.type
+        : 'makanan_berat';
+    _attrKuah = p.kuah;
+    _attrDingin = p.dingin;
+    _attrHangat = p.hangat;
+    _attrBerat = p.berat;
+    _attrRingan = p.ringan;
+    _attrPedas = p.pedas.clamp(0, 3);
+    _attrManis = p.manis.clamp(0, 3);
+    _attrGurih = p.gurih.clamp(0, 3);
+    _attrSarapan = p.mealSarapan;
+    _attrSiang = p.mealSiang;
+    _attrMalam = p.mealMalam;
+    _attrCamilan = p.mealCamilan;
+    _attrPriceMin = p.priceMin > 0 ? p.priceMin : 8000;
+    _attrPriceMax = p.priceMax > 0 ? p.priceMax : 18000;
+    _attrPhotos = List<String>.from(p.photoUrls);
   }
 
   Future<void> _loadAll() async {
@@ -64,6 +111,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             _wTime = (w['time'] as num?)?.toDouble() ?? 0.15;
             _wDistance = (w['distance'] as num?)?.toDouble() ?? 0.15;
             _wBudget = (w['budget'] as num?)?.toDouble() ?? 0.15;
+          }
+          if (_untaggedPlaces.isNotEmpty) {
+            _initUntaggedForm(_untaggedIndex);
           }
           _subPageVersion.value++;
         });
@@ -114,7 +164,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       case 1:
         return '${_pendingPlaces.length} menunggu';
       case 2:
-        return '${_untaggedPlaces.length} tempat perlu dilengkapi';
+        return _untaggedPlaces.isEmpty
+            ? '0 tempat'
+            : '${_untaggedIndex + 1} dari ${_untaggedPlaces.length} tempat';
       case 3:
         return 'Total harus 100%';
       default:
@@ -248,6 +300,49 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
         const SizedBox(height: 18),
 
+        // ── Terpopuler minggu ini (Sesuai Mockup Page 1) ──────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Terpopuler minggu ini',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 14),
+              _buildPopularRow(
+                rank: 1,
+                name: 'Rawon Setan',
+                city: 'Surabaya',
+                count: 214,
+                progress: 0.88,
+                color: const Color(0xFFC84825),
+              ),
+              const SizedBox(height: 14),
+              _buildPopularRow(
+                rank: 2,
+                name: 'Lontong Balap Rajawali',
+                city: 'Surabaya',
+                count: 187,
+                progress: 0.74,
+                color: const Color(0xFF1D5FB8),
+              ),
+              const SizedBox(height: 14),
+              _buildPopularRow(
+                rank: 3,
+                name: 'Nasi Krawu Buk Marjani',
+                city: 'Gresik',
+                count: 152,
+                progress: 0.60,
+                color: const Color(0xFF2E6B4D),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
         // ── Kartu Aksi Cepat Import & Kelola ──────────────────────────────────
         Container(
           padding: const EdgeInsets.all(16),
@@ -363,6 +458,63 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPopularRow({
+    required int rank,
+    required String name,
+    required String city,
+    required int count,
+    required double progress,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Center(
+                child: Text(
+                  '$rank',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: color),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF2D2522))),
+                  Text(city, style: const TextStyle(fontSize: 11, color: Color(0xFF7A726D))),
+                ],
+              ),
+            ),
+            Text(
+              '$count ulasan',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: Color(0xFF4A423E)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 5,
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.12),
+          ),
+        ),
+      ],
     );
   }
 
@@ -789,154 +941,862 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
-  // ── Tab 3: Lengkapi Atribut (Untagged) ───────────────────────────────────────
+  // ── Tab 2: Lengkapi Atribut (Sesuai Mockup Page 2) ─────────────────────────
   Widget _buildUntaggedTab() {
     if (_untaggedPlaces.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.done_all, size: 64, color: Colors.blue.shade400),
-            const SizedBox(height: 12),
-            const Text('Semua Tempat Sudah Lengkap!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('Seluruh tempat kuliner sudah memiliki tag rasa dan atribut.', style: TextStyle(color: Colors.grey)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE8F5EE),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check_circle_outline, size: 48, color: Color(0xFF2E6B4D)),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Semua Tempat Sudah Lengkap!',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Seluruh tempat kuliner sudah memiliki tag tipe, sifat rasa, dan atribut waktu.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF7A726D), fontSize: 13),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFC84825),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () => setState(() => _currentIndex = 0),
+                icon: const Icon(Icons.dashboard_outlined),
+                label: const Text('Kembali ke Statistik'),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _untaggedPlaces.length,
-      itemBuilder: (_, idx) {
-        final p = _untaggedPlaces[idx];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('${p.city} • ${p.cuisine.isNotEmpty ? p.cuisine.join(', ') : 'Belum ada kategori'}'),
-            trailing: FilledButton.tonalIcon(
-              icon: const Icon(Icons.edit, size: 16),
-              label: const Text('Lengkapi'),
-              onPressed: () => _openQuickTagDialog(idx),
+    final safeIndex = _untaggedIndex.clamp(0, _untaggedPlaces.length - 1);
+    final p = _untaggedPlaces[safeIndex];
+    final progress = (_untaggedPlaces.isEmpty) ? 0.0 : (safeIndex + 1) / _untaggedPlaces.length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        // ── Progress Bar Tipis Sesuai Mockup ─────────────────────────────────
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${safeIndex + 1} dari ${_untaggedPlaces.length} tempat',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFC84825)),
             ),
+            Text(
+              '${(progress * 100).toInt()}% selesai',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: Color(0xFF7A726D)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 6,
+            color: const Color(0xFFC84825),
+            backgroundColor: const Color(0xFFEADFD4),
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 16),
+
+        // ── 1. Kartu Info Tempat ─────────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      p.name,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF2D2522)),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF3FE),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF1D5FB8).withValues(alpha: 0.2)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.source_outlined, size: 12, color: Color(0xFF1D5FB8)),
+                        const SizedBox(width: 4),
+                        Text(
+                          p.source == 'GOOGLE_PLACES'
+                              ? 'Google'
+                              : (p.source == 'OSM' ? 'OSM' : 'Pengguna'),
+                          style: const TextStyle(color: Color(0xFF1D5FB8), fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF7A726D)),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      '${p.address} • ${p.city}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF7A726D)),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 2. Kartu Foto Tempat ─────────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Foto tempat',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+                  ),
+                  Text(
+                    '${_attrPhotos.length} foto',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF7A726D)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Foto pertama akan dijadikan cover utama rekomendasi',
+                style: TextStyle(fontSize: 11, color: Color(0xFF7A726D)),
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ...List.generate(
+                      _attrPhotos.length,
+                      (idx) => Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: _buildPhotoThumbnail(_attrPhotos[idx], idx),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: _pickAttrPhoto,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF6F1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFC84825).withValues(alpha: 0.5),
+                            style: BorderStyle.solid,
+                          ),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_a_photo_outlined, color: Color(0xFFC84825), size: 24),
+                            SizedBox(height: 4),
+                            Text(
+                              '+ Unggah',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFC84825)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 3. Kartu Tipe Kuliner ─────────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tipe',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildChoiceChip(
+                    label: 'Makanan berat',
+                    selected: _attrType == 'makanan_berat',
+                    onSelected: (s) {
+                      if (s) setState(() => _attrType = 'makanan_berat');
+                    },
+                  ),
+                  _buildChoiceChip(
+                    label: 'Camilan',
+                    selected: _attrType == 'camilan',
+                    onSelected: (s) {
+                      if (s) setState(() => _attrType = 'camilan');
+                    },
+                  ),
+                  _buildChoiceChip(
+                    label: 'Minuman',
+                    selected: _attrType == 'minuman',
+                    onSelected: (s) {
+                      if (s) setState(() => _attrType = 'minuman');
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 4. Kartu Sifat (Colorful Comel Sesuai Mockup) ─────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Sifat',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildColorFilterChip(
+                    label: 'Berkuah',
+                    selected: _attrKuah,
+                    activeColor: const Color(0xFF00796B),
+                    activeBgColor: const Color(0xFFE0F2F1),
+                    onSelected: (v) => setState(() => _attrKuah = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Dingin',
+                    selected: _attrDingin,
+                    activeColor: const Color(0xFF1D5FB8),
+                    activeBgColor: const Color(0xFFE3F2FD),
+                    onSelected: (v) => setState(() => _attrDingin = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Hangat',
+                    selected: _attrHangat,
+                    activeColor: const Color(0xFFE65100),
+                    activeBgColor: const Color(0xFFFFF3E0),
+                    onSelected: (v) => setState(() => _attrHangat = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Berat',
+                    selected: _attrBerat,
+                    activeColor: const Color(0xFFC84825),
+                    activeBgColor: const Color(0xFFFBE9E7),
+                    onSelected: (v) => setState(() => _attrBerat = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Ringan',
+                    selected: _attrRingan,
+                    activeColor: const Color(0xFF2E6B4D),
+                    activeBgColor: const Color(0xFFE8F5E9),
+                    onSelected: (v) => setState(() => _attrRingan = v),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 5. Kartu Profil Rasa (Pedas, Manis, Gurih) ────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Profil rasa',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Skala 0 (tidak ada) sampai 3 (sangat dominan)',
+                style: TextStyle(fontSize: 11, color: Color(0xFF7A726D)),
+              ),
+              const SizedBox(height: 14),
+              _buildTasteSlider(
+                title: 'Pedas',
+                value: _attrPedas,
+                subtitle: _getTasteLabel(_attrPedas, 'pedas'),
+                onChanged: (v) => setState(() => _attrPedas = v),
+              ),
+              const SizedBox(height: 10),
+              _buildTasteSlider(
+                title: 'Manis',
+                value: _attrManis,
+                subtitle: _getTasteLabel(_attrManis, 'manis'),
+                onChanged: (v) => setState(() => _attrManis = v),
+              ),
+              const SizedBox(height: 10),
+              _buildTasteSlider(
+                title: 'Gurih',
+                value: _attrGurih,
+                subtitle: _getTasteLabel(_attrGurih, 'gurih'),
+                onChanged: (v) => setState(() => _attrGurih = v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 6. Kartu Cocok Untuk (Waktu Makan) ────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Cocok untuk',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildColorFilterChip(
+                    label: 'Sarapan',
+                    selected: _attrSarapan,
+                    activeColor: const Color(0xFFF57F17),
+                    activeBgColor: const Color(0xFFFFF8E1),
+                    onSelected: (v) => setState(() => _attrSarapan = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Siang',
+                    selected: _attrSiang,
+                    activeColor: const Color(0xFFE65100),
+                    activeBgColor: const Color(0xFFFFF3E0),
+                    onSelected: (v) => setState(() => _attrSiang = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Malam',
+                    selected: _attrMalam,
+                    activeColor: const Color(0xFF512DA8),
+                    activeBgColor: const Color(0xFFEDE7F6),
+                    onSelected: (v) => setState(() => _attrMalam = v),
+                  ),
+                  _buildColorFilterChip(
+                    label: 'Camilan',
+                    selected: _attrCamilan,
+                    activeColor: const Color(0xFF00796B),
+                    activeBgColor: const Color(0xFFE0F2F1),
+                    onSelected: (v) => setState(() => _attrCamilan = v),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ── 7. Rentang Harga Estimasi ────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _elevatedCardDecoration(),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5EE),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.payments_outlined, color: Color(0xFF2E6B4D), size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Rentang harga per porsi', style: TextStyle(fontSize: 11, color: Color(0xFF7A726D))),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Rp ${_formatRupiah(_attrPriceMin)} - Rp ${_formatRupiah(_attrPriceMax)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFC84825),
+                  side: const BorderSide(color: Color(0xFFC84825)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+                onPressed: _showEditPriceDialog,
+                icon: const Icon(Icons.edit, size: 14),
+                label: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // ── 8. Tombol Aksi Bawah (Lewati & Simpan dan Lanjut) ─────────────────
+        Row(
+          children: [
+            Expanded(
+              flex: 1,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF4A423E),
+                  side: const BorderSide(color: Color(0xFFD4C8BC)),
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: _skipUntagged,
+                child: const Text('Lewati', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFC84825),
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: _savingAttr ? null : () => _saveAndNextUntagged(p.id),
+                icon: _savingAttr
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.check, size: 18),
+                label: Text(
+                  _savingAttr ? 'Menyimpan...' : 'Simpan dan lanjut',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 
-  void _openQuickTagDialog(int placeIndex) {
-    if (placeIndex < 0 || placeIndex >= _untaggedPlaces.length) return;
-    final p = _untaggedPlaces[placeIndex];
+  Widget _buildPhotoThumbnail(String url, int index) {
+    Widget imgWidget;
+    if (url.startsWith('data:image')) {
+      try {
+        final commaIdx = url.indexOf(',');
+        final base64Str = commaIdx != -1 ? url.substring(commaIdx + 1) : url;
+        imgWidget = Image.memory(
+          base64Decode(base64Str),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+        );
+      } catch (_) {
+        imgWidget = const Center(child: Icon(Icons.broken_image, color: Colors.grey));
+      }
+    } else if (url.startsWith('http')) {
+      imgWidget = Image.network(
+        url,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+      );
+    } else {
+      imgWidget = const Center(child: Icon(Icons.restaurant, color: Colors.grey));
+    }
 
-    bool kuah = p.kuah;
-    bool hangat = p.hangat;
-    bool dingin = p.dingin;
-    int pedas = p.pedas;
-    int manis = p.manis;
-    int gurih = p.gurih;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Atribut: ${p.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Berkuah'),
-                  value: kuah,
-                  onChanged: (v) => setDialogState(() => kuah = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Suhu Hangat / Panas'),
-                  value: hangat,
-                  onChanged: (v) => setDialogState(() => hangat = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Dingin / Es'),
-                  value: dingin,
-                  onChanged: (v) => setDialogState(() => dingin = v),
-                ),
-                const Divider(),
-                Text('Tingkat Pedas: $pedas (0-3)', style: const TextStyle(fontWeight: FontWeight.bold)),
-                Slider(
-                  value: pedas.toDouble(),
-                  min: 0,
-                  max: 3,
-                  divisions: 3,
-                  label: '$pedas',
-                  onChanged: (v) => setDialogState(() => pedas = v.toInt()),
-                ),
-                Text('Tingkat Manis: $manis (0-3)', style: const TextStyle(fontWeight: FontWeight.bold)),
-                Slider(
-                  value: manis.toDouble(),
-                  min: 0,
-                  max: 3,
-                  divisions: 3,
-                  label: '$manis',
-                  onChanged: (v) => setDialogState(() => manis = v.toInt()),
-                ),
-                Text('Tingkat Gurih: $gurih (0-3)', style: const TextStyle(fontWeight: FontWeight.bold)),
-                Slider(
-                  value: gurih.toDouble(),
-                  min: 0,
-                  max: 3,
-                  divisions: 3,
-                  label: '$gurih',
-                  onChanged: (v) => setDialogState(() => gurih = v.toInt()),
-                ),
-              ],
+    return Stack(
+      children: [
+        Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: index == 0 ? const Color(0xFFC84825) : const Color(0xFFE5DDD3),
+              width: index == 0 ? 2 : 1,
             ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-            FilledButton.tonal(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                await _saveTags(p.id, kuah, hangat, dingin, pedas, manis, gurih);
-              },
-              child: const Text('Simpan'),
-            ),
-            if (placeIndex + 1 < _untaggedPlaces.length)
-              FilledButton(
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  await _saveTags(p.id, kuah, hangat, dingin, pedas, manis, gurih);
-                  if (mounted) _openQuickTagDialog(placeIndex + 1);
-                },
-                child: const Text('Simpan & Lanjut'),
+          clipBehavior: Clip.antiAlias,
+          child: imgWidget,
+        ),
+        if (index == 0)
+          Positioned(
+            top: 4,
+            left: 4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFC84825),
+                borderRadius: BorderRadius.circular(6),
               ),
-          ],
+              child: const Text('Utama', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        Positioned(
+          top: 2,
+          right: 2,
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                _attrPhotos.removeAt(index);
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.6),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close, color: Colors.white, size: 14),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickAttrPhoto() async {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Tambah Foto Tempat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_library, color: Color(0xFFC84825)),
+                title: const Text('Pilih dari Galeri'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final picker = ImagePicker();
+                  final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024, imageQuality: 80);
+                  if (picked != null) {
+                    final bytes = await picked.readAsBytes();
+                    final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                    setState(() => _attrPhotos.add(b64));
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt, color: Color(0xFFC84825)),
+                title: const Text('Ambil dari Kamera'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final picker = ImagePicker();
+                  final picked = await picker.pickImage(source: ImageSource.camera, maxWidth: 1024, maxHeight: 1024, imageQuality: 80);
+                  if (picked != null) {
+                    final bytes = await picked.readAsBytes();
+                    final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                    setState(() => _attrPhotos.add(b64));
+                  }
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _saveTags(String id, bool kuah, bool hangat, bool dingin, int pedas, int manis, int gurih) async {
+  Widget _buildChoiceChip({
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? Colors.white : const Color(0xFF2D2522),
+          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          fontSize: 13,
+        ),
+      ),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: const Color(0xFFC84825),
+      backgroundColor: Colors.white,
+      side: BorderSide(
+        color: selected ? const Color(0xFFC84825) : const Color(0xFFE5DDD3),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      onSelected: onSelected,
+    );
+  }
+
+  Widget _buildColorFilterChip({
+    required String label,
+    required bool selected,
+    required Color activeColor,
+    required Color activeBgColor,
+    required ValueChanged<bool> onSelected,
+  }) {
+    return FilterChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? activeColor : const Color(0xFF4A423E),
+          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          fontSize: 13,
+        ),
+      ),
+      selected: selected,
+      showCheckmark: selected,
+      checkmarkColor: activeColor,
+      selectedColor: activeBgColor,
+      backgroundColor: Colors.white,
+      side: BorderSide(
+        color: selected ? activeColor : const Color(0xFFE5DDD3),
+        width: selected ? 1.5 : 1,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      onSelected: onSelected,
+    );
+  }
+
+  Widget _buildTasteSlider({
+    required String title,
+    required int value,
+    required String subtitle,
+    required ValueChanged<int> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF2D2522))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDF0E9),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFC84825).withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                '$value • $subtitle',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFC84825)),
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: const Color(0xFFC84825),
+            inactiveTrackColor: const Color(0xFFF3EBE2),
+            thumbColor: const Color(0xFFC84825),
+            overlayColor: const Color(0xFFC84825).withValues(alpha: 0.15),
+            trackHeight: 6,
+          ),
+          child: Slider(
+            value: value.toDouble(),
+            min: 0,
+            max: 3,
+            divisions: 3,
+            onChanged: (v) => onChanged(v.toInt()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _getTasteLabel(int val, String type) {
+    switch (val) {
+      case 0:
+        return 'Tidak';
+      case 1:
+        return 'Sedikit';
+      case 2:
+        return 'Sedang';
+      case 3:
+        return type == 'pedas' ? 'Sangat pedas' : (type == 'manis' ? 'Sangat manis' : 'Sangat gurih');
+      default:
+        return '';
+    }
+  }
+
+  void _showEditPriceDialog() {
+    final minCtrl = TextEditingController(text: '$_attrPriceMin');
+    final maxCtrl = TextEditingController(text: '$_attrPriceMax');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ubah Rentang Harga', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: minCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Harga Minimum (Rp)',
+                prefixText: 'Rp ',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: maxCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Harga Maksimum (Rp)',
+                prefixText: 'Rp ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC84825)),
+            onPressed: () {
+              final minV = int.tryParse(minCtrl.text) ?? _attrPriceMin;
+              final maxV = int.tryParse(maxCtrl.text) ?? _attrPriceMax;
+              setState(() {
+                _attrPriceMin = minV;
+                _attrPriceMax = maxV;
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatRupiah(int amount) {
+    if (amount <= 0) return '0';
+    final s = amount.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(s[i]);
+    }
+    return buffer.toString();
+  }
+
+  void _skipUntagged() {
+    if (_untaggedPlaces.isEmpty) return;
+    setState(() {
+      _untaggedIndex = (_untaggedIndex + 1) % _untaggedPlaces.length;
+      _initUntaggedForm(_untaggedIndex);
+    });
+  }
+
+  Future<void> _saveAndNextUntagged(String placeId) async {
+    setState(() => _savingAttr = true);
     try {
-      await _service.updatePlaceTags(id, {
-        'kuah': kuah,
-        'hangat': hangat,
-        'dingin': dingin,
-        'pedas': pedas,
-        'manis': manis,
-        'gurih': gurih,
+      await _service.updatePlaceTags(placeId, {
+        'type': _attrType,
+        'kuah': _attrKuah,
+        'dingin': _attrDingin,
+        'hangat': _attrHangat,
+        'berat': _attrBerat,
+        'ringan': _attrRingan,
+        'pedas': _attrPedas,
+        'manis': _attrManis,
+        'gurih': _attrGurih,
+        'mealSarapan': _attrSarapan,
+        'mealSiang': _attrSiang,
+        'mealMalam': _attrMalam,
+        'mealCamilan': _attrCamilan,
+        'priceMin': _attrPriceMin,
+        'priceMax': _attrPriceMax,
+        'photos': _attrPhotos,
       });
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Atribut tempat berhasil diperbarui!')));
-        _loadAll();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Atribut tempat berhasil disimpan!'),
+            backgroundColor: Color(0xFF2E6B4D),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        // Refresh places from backend
+        final u = await _service.getUntaggedPlaces();
+        final s = await _service.getStats();
+        if (mounted) {
+          setState(() {
+            _untaggedPlaces = u;
+            _stats = s;
+            if (_untaggedPlaces.isNotEmpty) {
+              if (_untaggedIndex >= _untaggedPlaces.length) {
+                _untaggedIndex = 0;
+              }
+              _initUntaggedForm(_untaggedIndex);
+            }
+          });
+        }
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyimpan atribut: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingAttr = false);
     }
   }
 

@@ -25,6 +25,12 @@ class PlaceModel {
   final bool kuah;
   final bool hangat;
   final bool dingin;
+  final bool berat;
+  final bool ringan;
+  final bool mealSarapan;
+  final bool mealSiang;
+  final bool mealMalam;
+  final bool mealCamilan;
   final String? source;
 
   const PlaceModel({
@@ -54,6 +60,12 @@ class PlaceModel {
     this.kuah = false,
     this.hangat = true,
     this.dingin = false,
+    this.berat = false,
+    this.ringan = false,
+    this.mealSarapan = false,
+    this.mealSiang = false,
+    this.mealMalam = false,
+    this.mealCamilan = false,
     this.source,
   });
 
@@ -102,6 +114,12 @@ class PlaceModel {
       kuah: map['kuah'] as bool? ?? false,
       hangat: map['hangat'] as bool? ?? true,
       dingin: map['dingin'] as bool? ?? false,
+      berat: map['berat'] as bool? ?? false,
+      ringan: map['ringan'] as bool? ?? false,
+      mealSarapan: map['mealSarapan'] as bool? ?? false,
+      mealSiang: map['mealSiang'] as bool? ?? false,
+      mealMalam: map['mealMalam'] as bool? ?? false,
+      mealCamilan: map['mealCamilan'] as bool? ?? false,
       source: map['source']?.toString(),
     );
   }

@@ -193,11 +193,17 @@ router.patch('/places/:id/tags', async (req: Request, res: Response, next: NextF
       dingin,
       berat,
       ringan,
+      type,
+      mealSarapan,
+      mealSiang,
+      mealMalam,
+      mealCamilan,
       bestTime,
       priceMin,
       priceMax,
       signatureMenu,
       cuisine,
+      photos,
     } = req.body;
 
     const updated = await prisma.place.update({
@@ -211,6 +217,11 @@ router.patch('/places/:id/tags', async (req: Request, res: Response, next: NextF
         ...(dingin !== undefined ? { dingin: Boolean(dingin) } : {}),
         ...(berat !== undefined ? { berat: Boolean(berat) } : {}),
         ...(ringan !== undefined ? { ringan: Boolean(ringan) } : {}),
+        ...(type !== undefined ? { type: type as any } : {}),
+        ...(mealSarapan !== undefined ? { mealSarapan: Boolean(mealSarapan) } : {}),
+        ...(mealSiang !== undefined ? { mealSiang: Boolean(mealSiang) } : {}),
+        ...(mealMalam !== undefined ? { mealMalam: Boolean(mealMalam) } : {}),
+        ...(mealCamilan !== undefined ? { mealCamilan: Boolean(mealCamilan) } : {}),
         ...(bestTime !== undefined ? { bestTime } : {}),
         ...(priceMin !== undefined ? { priceMin: Number(priceMin) } : {}),
         ...(priceMax !== undefined ? { priceMax: Number(priceMax) } : {}),
@@ -219,6 +230,19 @@ router.patch('/places/:id/tags', async (req: Request, res: Response, next: NextF
         taggedByAdmin: true,
       },
     });
+
+    if (Array.isArray(photos)) {
+      await prisma.placePhoto.deleteMany({ where: { placeId: req.params.id } });
+      if (photos.length > 0) {
+        await prisma.placePhoto.createMany({
+          data: photos.filter((u: any) => typeof u === 'string' && u.length > 0).map((url: string) => ({
+            placeId: req.params.id,
+            url,
+            uploadedById: (req as any).user?.id,
+          })),
+        });
+      }
+    }
 
     res.json({ success: true, data: updated, message: 'Tag tempat diperbarui' });
   } catch (err) {
