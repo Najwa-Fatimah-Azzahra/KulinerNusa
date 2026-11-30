@@ -88,7 +88,7 @@ export async function getWeather(
   }
 
   if (!env.OPENWEATHER_API_KEY) {
-    return getFallbackWeather();
+    return fetchOpenMeteoWeather(lat, lng, now, cacheKey);
   }
 
   try {
@@ -141,6 +141,63 @@ function getFallbackWeather(): WeatherData {
     icon: '02d',
     isFallback: true,
   };
+}
+
+/**
+ * Ambil cuaca real-time gratis via Open-Meteo (tanpa API Key)
+ */
+async function fetchOpenMeteoWeather(
+  lat: number,
+  lng: number,
+  now: number,
+  cacheKey: string,
+): Promise<WeatherData> {
+  try {
+    const res = await axios.get('https://api.open-meteo.com/v1/forecast', {
+      params: {
+        latitude: lat,
+        longitude: lng,
+        current: 'temperature_2m,weather_code',
+        timezone: 'Asia/Jakarta',
+      },
+      timeout: 3500,
+    });
+
+    const temp = Math.round(res.data?.current?.temperature_2m ?? 29);
+    const code = Number(res.data?.current?.weather_code ?? 0);
+
+    let condition: WeatherCondition = 'CLEAR';
+    let description = 'Cerah';
+    let icon = '01d';
+
+    if (code >= 51) {
+      condition = 'RAIN';
+      description = code >= 95 ? 'Hujan Petir' : 'Hujan';
+      icon = '10d';
+    } else if (temp >= 32) {
+      condition = 'HOT';
+      description = 'Panas Terik';
+      icon = '01d';
+    } else if (code === 2 || code === 3 || code === 45 || code === 48) {
+      condition = 'CLOUDY';
+      description = code >= 45 ? 'Berkabut' : 'Berawan';
+      icon = '03d';
+    }
+
+    const weatherData: WeatherData = {
+      temp,
+      condition,
+      description,
+      icon,
+      isFallback: false,
+      cachedAt: now,
+    };
+
+    weatherCache.set(cacheKey, { data: weatherData, expiresAt: now + CACHE_TTL_MS });
+    return weatherData;
+  } catch (_) {
+    return getFallbackWeather();
+  }
 }
 
 /**
