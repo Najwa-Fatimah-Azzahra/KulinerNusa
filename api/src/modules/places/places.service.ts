@@ -229,3 +229,12 @@ export async function deletePlace(id: string, role: Role) {
 
   await prisma.place.delete({ where: { id } });
 }
+
+export async function reportPlace(placeId: string, reporterId: string, reason: string) {
+  const place = await prisma.place.findUnique({ where: { id: placeId } });
+  if (!place) return null;
+
+  return prisma.report.create({
+    data: { targetType: 'PLACE', targetId: placeId, reason, reporterId },
+  });
+}

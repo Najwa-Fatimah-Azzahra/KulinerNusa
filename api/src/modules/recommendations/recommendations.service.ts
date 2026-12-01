@@ -1,10 +1,6 @@
 import { prisma } from '../../config/database';
 import { haversineDistance, isOpenNow } from '../places/places.utils';
-import {
-  cosineSimilarity,
-  buildPlaceTasteVector,
-  buildUserTasteVector,
-} from './tasteProfile';
+import { cosineSimilarity, buildPlaceTasteVector } from './tasteProfile';
 import {
   passesHardFilter,
   calculateDistanceScore,
@@ -12,12 +8,10 @@ import {
   calculateWeatherScore,
   calculateTimeScore,
   calculateFinalScore,
-  DEFAULT_WEIGHTS,
-  FALLBACK_WEIGHTS,
-  ScoreWeights,
 } from './scoringEngine';
 import { buildExplanation } from './explanationBuilder';
 import { getContext, ContextData } from '../weather/weather.service';
+import { loadRecommendationWeights, loadUserPreferences } from './recommendations.helpers';
 
 export interface RecommendationQuery {
   userId?: string;
@@ -55,26 +49,12 @@ export async function getRecommendations(
   const radiusKm = query.radiusKm || 5;
 
   // 1. Ambil data profil & preferensi pengguna jika ada
-  let userTasteVector: Record<string, number> = {};
-  let userBudgetMin = 10000;
-  let userBudgetMax = query.budget || 50000;
-  let userHalalOnly = false;
-
-  if (query.userId) {
-    const user = await prisma.user.findUnique({
-      where: { id: query.userId },
-      include: {
-        tasteProfile: true,
-      },
-    });
-
-    if (user) {
-      userHalalOnly = user.halalOnly;
-      userBudgetMin = user.budgetMin;
-      if (!query.budget) userBudgetMax = user.budgetMax;
-      userTasteVector = buildUserTasteVector(user.tasteProfile, user.spiceLevel);
-    }
-  }
+  const {
+    tasteVector: userTasteVector,
+    budgetMin: userBudgetMin,
+    budgetMax: userBudgetMax,
+    halalOnly: userHalalOnly,
+  } = await loadUserPreferences(query.userId, query.budget);
 
   // 2. Ambil konteks cuaca & waktu makan
   const context = await getContext(
@@ -85,24 +65,7 @@ export async function getRecommendations(
   );
 
   // Bobot default (0.35 selera, 0.20 cuaca, 0.15 waktu, 0.15 jarak, 0.15 budget)
-  let weights: ScoreWeights = context.weather.isFallback ? FALLBACK_WEIGHTS : DEFAULT_WEIGHTS;
-  try {
-    const configRow = await prisma.appConfig.findUnique({
-      where: { key: 'recommendation_weights' },
-    });
-    if (configRow && typeof configRow.value === 'object' && configRow.value !== null) {
-      const val = configRow.value as any;
-      weights = {
-        taste: typeof val.taste === 'number' ? val.taste : weights.taste,
-        distance: typeof val.distance === 'number' ? val.distance : weights.distance,
-        budget: typeof val.budget === 'number' ? val.budget : weights.budget,
-        weather: typeof val.weather === 'number' ? val.weather : weights.weather,
-        time: typeof val.time === 'number' ? val.time : weights.time,
-      };
-    }
-  } catch (_) {
-    // Gunakan bobot default
-  }
+  const weights = await loadRecommendationWeights(context.weather.isFallback);
 
   // 3. Ambil seluruh tempat kuliner terverifikasi
   const places = await prisma.place.findMany({

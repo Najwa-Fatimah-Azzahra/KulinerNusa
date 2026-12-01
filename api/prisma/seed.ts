@@ -9,7 +9,7 @@
  */
 import bcrypt from 'bcryptjs';
 import { PrismaClient, Role } from '@prisma/client';
-import { importPlacesCsv } from '../src/modules/places/csv_importer';
+import { importPlacesCsv } from '../src/modules/places/csvImporter';
 import { env } from '../src/config/env';
 
 const prisma = new PrismaClient();
