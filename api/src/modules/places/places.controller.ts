@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { Role } from '@prisma/client';
 import * as service from './places.service';
-import { importPlacesCsv } from './csv_importer';
+import { importPlacesCsv } from './csvImporter';
 import {
   queryPlacesSchema,
   createPlaceSchema,
@@ -118,4 +118,17 @@ export async function triggerCsvImport(
   } catch (err) {
     return handleError(err, res, next);
   }
+}
+
+export async function reportPlace(req: Request, res: Response) {
+  const userId = (req as any).user.id;
+  const { id: placeId } = req.params;
+  const { reason } = req.body;
+
+  if (!reason) return res.status(400).json({ error: 'Alasan laporan wajib diisi' });
+
+  const report = await service.reportPlace(placeId, userId, reason);
+  if (!report) return res.status(404).json({ error: 'Tempat tidak ditemukan' });
+
+  return res.status(201).json(report);
 }
