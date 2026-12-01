@@ -4,7 +4,7 @@ Gunakan file-file ini **satu per satu**, berurutan. Setiap file adalah satu lang
 
 ## Cara Pakai di Antigravity
 
-1. Taruh semua file ini di folder `prompts/` pada proyek, bersama `KulinerNusa_Prompt_v2.md` dan `data/Data_Tempat_KulinerNusa_Terisi.csv`.
+1. Taruh semua file ini di folder `prompts/` pada proyek, bersama `KulinerNusa_Prompt_v2.md` dan `data/Data_Tempat_KulinerNusa.csv`.
 2. Kirim: `Baca KulinerNusa_Prompt_v2.md, lalu baca prompts/01_setup_monorepo.md. Rangkum rencanamu dulu tanpa menulis kode, lalu tunggu persetujuanku.`
 3. Setelah rencana disetujui: `Kerjakan sesuai prompts/01_setup_monorepo.md. Backend dulu, tunjukkan hasil uji, tunggu konfirmasi, baru mobile.`
 4. Cek hasil, commit ke GitHub, lalu lanjut ke file berikutnya.

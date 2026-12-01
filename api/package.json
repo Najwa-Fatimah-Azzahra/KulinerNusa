@@ -15,6 +15,7 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
+    "seed:places": "ts-node prisma/seed.ts --places-only",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset --force"
   },

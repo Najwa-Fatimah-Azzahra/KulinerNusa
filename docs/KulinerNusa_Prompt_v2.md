@@ -96,7 +96,7 @@ kulinernusa/
     ERD.png/.md, TESTING.md, ARTIKEL_BAHAN.md
     postman_collection.json
   data/
-    Data_Tempat_KulinerNusa_Terisi.csv
+    Data_Tempat_KulinerNusa.csv
 ```
 
 ---
@@ -219,7 +219,7 @@ Sediakan **Swagger UI** di `/docs` dan **Postman collection** di `docs/`.
 ## 9. Import Data Tempat (di Backend)
 
 ### 9.1 Seed CSV
-- File `data/Data_Tempat_KulinerNusa_Terisi.csv` dengan header (berurutan): Nama tempat, Alamat, Kota, Latitude, Longitude, Tipe, Jenis masakan, Menu andalan, Harga min (Rp), Harga maks (Rp), Halal, Berkuah, Dingin, Hangat, Berat, Ringan, Pedas (0-3), Manis (0-3), Gurih (0-3), Cocok sarapan, Cocok makan siang, Cocok makan malam, Cocok camilan, Jam buka, Jam tutup, Hari tutup, Link foto (opsional), Status verifikasi, Catatan.
+- File `data/Data_Tempat_KulinerNusa.csv` dengan header (berurutan): Nama tempat, Alamat, Kota, Latitude, Longitude, Tipe, Jenis masakan, Menu andalan, Harga min (Rp), Harga maks (Rp), Halal, Berkuah, Dingin, Hangat, Berat, Ringan, Pedas (0-3), Manis (0-3), Gurih (0-3), Cocok sarapan, Cocok makan siang, Cocok makan malam, Cocok camilan, Jam buka, Jam tutup, Hari tutup, Link foto (opsional), Status verifikasi, Catatan.
 - Sediakan `prisma/seed.ts` **dan** endpoint `POST /admin/import/csv` dengan mode **preview** (validasi + daftar baris error) lalu **commit**. Idempotent: cocokkan nama + kota + kedekatan koordinat agar tidak ada duplikat.
 - Konversi: ya/tidak menjadi boolean, jenis masakan dan menu dipisah koma menjadi array, `Hari tutup` menjadi `closedDays`. Baris berawalan `[Contoh]` ditandai sebagai data contoh agar mudah dihapus massal.
 

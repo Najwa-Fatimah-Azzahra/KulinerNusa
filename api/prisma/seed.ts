@@ -1,35 +1,40 @@
 /**
  * prisma/seed.ts — Data awal KulinerNusa
- * Jalankan: npm run db:seed
- *
- * Implementasi penuh ada di Fitur 04 (04_places_api_csv.md):
- * - Import CSV data/Data_Tempat_KulinerNusa_Terisi.csv
- *
- * Implementasi penuh seed akun admin ada di Fitur 02 (02_auth_jwt.md).
+ * Jalankan penuh        : npm run db:seed
+ * Jalankan khusus Place : npm run seed:places
+ * Opsi pengembangan     : npm run seed:places -- --status=VERIFIED
  */
 import bcrypt from 'bcryptjs';
-import { PrismaClient, Role } from '@prisma/client';
-import { importPlacesCsv } from '../src/modules/places/csvImporter';
+import { PlaceStatus, PrismaClient, Role } from '@prisma/client';
 import { env } from '../src/config/env';
+import { printSeedPlacesSummary, seedPlacesFromCsv } from './seedPlaces';
 
 const prisma = new PrismaClient();
 
-async function main() {
-  console.log('🌱 Seed dimulai...');
+function parseCliArgs(argv: string[]) {
+  const placesOnly = argv.includes('--places-only');
+  const statusArg = argv.find((a) => a.startsWith('--status='));
+  let statusOverride: PlaceStatus | undefined;
 
-  // ── 1. App Config default ─────────────────────────────────────────
+  if (statusArg) {
+    const raw = statusArg.split('=')[1]?.trim().toUpperCase();
+    if (raw === 'VERIFIED' || raw === 'PENDING' || raw === 'REJECTED') {
+      statusOverride = raw as PlaceStatus;
+    } else {
+      throw new Error(`Nilai --status tidak valid: "${raw}". Gunakan PENDING, VERIFIED, atau REJECTED.`);
+    }
+  }
+
+  return { placesOnly, statusOverride };
+}
+
+async function seedAppDefaults() {
   await prisma.appConfig.upsert({
     where: { key: 'scoring_weights' },
     update: {},
     create: {
       key: 'scoring_weights',
-      value: {
-        selera: 0.35,
-        cuaca: 0.2,
-        waktu: 0.15,
-        jarak: 0.15,
-        budget: 0.15,
-      },
+      value: { selera: 0.35, cuaca: 0.2, waktu: 0.15, jarak: 0.15, budget: 0.15 },
     },
   });
 
@@ -45,14 +50,11 @@ async function main() {
       },
     },
   });
-  console.log('✅ AppConfig default selesai.');
+  console.log('AppConfig default selesai.');
 
-  // ── 2. Seed akun Admin dari .env ───────────────────────────────────
   const adminEmail = env.ADMIN_EMAIL;
   const adminPassword = env.ADMIN_PASSWORD;
-  const existingAdmin = await prisma.user.findUnique({
-    where: { email: adminEmail },
-  });
+  const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
 
   if (!existingAdmin) {
     const passwordHash = await bcrypt.hash(adminPassword, 10);
@@ -64,28 +66,29 @@ async function main() {
         role: Role.ADMIN,
       },
     });
-    console.log(`✅ Admin akun dibuat: ${adminEmail}`);
+    console.log(`Admin akun dibuat: ${adminEmail}`);
   } else {
-    console.log(`ℹ️ Admin akun sudah ada: ${adminEmail}`);
+    console.log(`Admin akun sudah ada: ${adminEmail}`);
+  }
+}
+
+async function main() {
+  const { placesOnly, statusOverride } = parseCliArgs(process.argv.slice(2));
+  console.log('Seed dimulai...');
+
+  if (!placesOnly) {
+    await seedAppDefaults();
   }
 
-  // ── 3. Import data tempat kuliner dari CSV ─────────────────────────
-  console.log('📥 Mengimpor tempat kuliner dari CSV...');
-  const res = await importPlacesCsv();
-  console.log(
-    `✅ Import selesai: ${res.imported} baru dibuat, ${res.updated} diperbarui (Total baris: ${res.total})`,
-  );
-  if (res.errors.length > 0) {
-    console.warn(`⚠️ Ada ${res.errors.length} peringatan saat import:`, res.errors);
-  }
+  const summary = await seedPlacesFromCsv(prisma, { statusOverride });
+  printSeedPlacesSummary(summary);
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seed gagal:', e);
+    console.error('Seed gagal:', e);
     process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
   });
-

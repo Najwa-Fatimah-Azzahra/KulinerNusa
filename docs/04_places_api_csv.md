@@ -6,7 +6,7 @@
 
 ## Prasyarat
 - Fitur 02 selesai
-- `data/Data_Tempat_KulinerNusa_Terisi.csv` ada di folder proyek
+- `data/Data_Tempat_KulinerNusa.csv` ada di folder proyek
 
 ## Tujuan
 Backend menyediakan data tempat (CRUD, filter, pencarian, radius) dan data awal dimasukkan lewat import CSV.
