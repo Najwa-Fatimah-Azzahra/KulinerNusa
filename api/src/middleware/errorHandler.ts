@@ -28,6 +28,12 @@ export function errorHandler(
     return;
   }
 
+  // Payload melebihi batas ukuran body parser
+  if (typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.too.large') {
+    res.status(413).json(errorResponse('PAYLOAD_TOO_LARGE', 'Ukuran payload terlalu besar (maksimal 10MB)'));
+    return;
+  }
+
   // Error tidak terduga
   logger.error('Unhandled error', err);
   const message =
