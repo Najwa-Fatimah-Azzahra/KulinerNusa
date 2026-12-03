@@ -1,52 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
 
-/// Palet warna KulinerNusa — tema Warm Terracotta & Soft Cream (sesuai mockup).
-class AppColors {
-  AppColors._();
+export 'app_colors.dart';
 
-  // Warna Utama
-  static const Color primary = Color(0xFFC84825); // Warm Terracotta / Merah Rempah
-  static const Color primaryDark = Color(0xFFA83618);
-  static const Color primaryLight = Color(0xFFFDEEE9); // Terracotta sangat lembut
-
-  // Warna Aksen / Sekunder
-  static const Color secondary = Color(0xFF2E6B4D); // Forest Green Muted (Acak, Rute)
-  static const Color secondaryLight = Color(0xFFE4F2EA);
-
-  // Latar Belakang & Permukaan
-  static const Color background = Color(0xFFFBF8F2); // Soft Warm Cream
-  static const Color surface = Color(0xFFFFFFFF); // Kartu putih bersih
-  static const Color surfaceMuted = Color(0xFFF6F2EA); // Background abu-krem halus
-
-  // Garis Tepi (Border)
-  static const Color border = Color(0xFFEAE5DC); // Border tipis lembut
-  static const Color borderFocused = Color(0xFFC84825);
-
-  // Teks
-  static const Color textPrimary = Color(0xFF2D2522); // Espresso Charcoal
-  static const Color textSecondary = Color(0xFF7A726D); // Muted warm grey
-  static const Color textMuted = Color(0xFFA09993);
-}
-
-/// ThemeData terang KulinerNusa (Flat, Clean, & Aesthetic)
 ThemeData lightTheme() {
   const scheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.primary,
+    primary: AppColors.brown,
     onPrimary: Colors.white,
-    primaryContainer: AppColors.primaryLight,
-    onPrimaryContainer: AppColors.primaryDark,
-    secondary: AppColors.secondary,
-    onSecondary: Colors.white,
-    secondaryContainer: AppColors.secondaryLight,
-    onSecondaryContainer: Color(0xFF0F3822),
+    primaryContainer: AppColors.cream,
+    onPrimaryContainer: AppColors.brownDark,
+    secondary: AppColors.orange,
+    onSecondary: AppColors.brownDark,
+    secondaryContainer: AppColors.yellow,
+    onSecondaryContainer: AppColors.brownDark,
     surface: AppColors.background,
-    onSurface: AppColors.textPrimary,
+    onSurface: AppColors.ink,
     surfaceContainerLowest: AppColors.surface,
-    surfaceContainer: AppColors.surfaceMuted,
+    surfaceContainer: AppColors.creamSoft,
     outline: AppColors.border,
-    error: Color(0xFFBA1A1A),
+    error: AppColors.danger,
     onError: Colors.white,
+  );
+
+  final baseText = GoogleFonts.plusJakartaSansTextTheme();
+  final textTheme = baseText.copyWith(
+    headlineLarge: baseText.headlineLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+    headlineMedium: baseText.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+    headlineSmall: baseText.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+    titleLarge: baseText.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
+    titleMedium: baseText.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: AppColors.ink),
+    titleSmall: baseText.titleSmall?.copyWith(fontWeight: FontWeight.w600, color: AppColors.brown),
+    labelLarge: baseText.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: AppColors.ink),
+    labelMedium: baseText.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: AppColors.muted),
+    bodyLarge: baseText.bodyLarge?.copyWith(fontWeight: FontWeight.w400, color: AppColors.ink),
+    bodyMedium: baseText.bodyMedium?.copyWith(fontWeight: FontWeight.w400, color: AppColors.ink),
+    bodySmall: baseText.bodySmall?.copyWith(fontWeight: FontWeight.w400, color: AppColors.muted),
   );
 
   return ThemeData(
@@ -54,64 +44,58 @@ ThemeData lightTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     canvasColor: AppColors.background,
-
-    // AppBar bersih & senada latar belakang
-    appBarTheme: const AppBarTheme(
+    textTheme: textTheme,
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.background,
-      foregroundColor: AppColors.textPrimary,
+      foregroundColor: AppColors.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(
-        color: AppColors.textPrimary,
+      titleTextStyle: GoogleFonts.plusJakartaSans(
+        color: AppColors.ink,
         fontSize: 18,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w800,
       ),
     ),
-
-    // Kartu flat dengan border tipis dan sudut membulat 16px
     cardTheme: CardThemeData(
       color: AppColors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: AppColors.border, width: 1),
       ),
     ),
-
-    // Tombol Utama (Terracotta membulat 14px)
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.brown,
         foregroundColor: Colors.white,
+        minimumSize: const Size(44, 48),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
-
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.brown,
         foregroundColor: Colors.white,
+        minimumSize: const Size(44, 48),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
-
-    // Tombol Garis Tepi
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary, width: 1.2),
+        foregroundColor: AppColors.brown,
+        backgroundColor: AppColors.surface,
+        minimumSize: const Size(44, 48),
+        side: const BorderSide(color: AppColors.brown, width: 1.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
-
-    // Input form field yang bersih (latar putih, border abu lembut)
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
@@ -126,42 +110,38 @@ ThemeData lightTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.brown, width: 1.5),
       ),
-      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+      labelStyle: const TextStyle(color: AppColors.muted, fontSize: 14, fontWeight: FontWeight.w600),
+      hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
     ),
-
-    // Bottom Navigation Bar
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface,
+      selectedColor: AppColors.brown,
+      side: const BorderSide(color: AppColors.border),
+      shape: const StadiumBorder(),
+      labelStyle: const TextStyle(color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+    sliderTheme: const SliderThemeData(
+      activeTrackColor: AppColors.brown,
+      inactiveTrackColor: AppColors.creamSoft,
+      thumbColor: AppColors.brown,
+      overlayColor: Color(0x26632713),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
-      elevation: 3,
-      indicatorColor: AppColors.primaryLight,
-      iconTheme: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) {
-          return const IconThemeData(color: AppColors.primary);
-        }
-        return const IconThemeData(color: AppColors.textSecondary);
-      }),
+      elevation: 0,
+      indicatorColor: AppColors.cream,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) {
-          return const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          );
-        }
-        return const TextStyle(
+        final selected = states.contains(WidgetState.selected);
+        return GoogleFonts.plusJakartaSans(
           fontSize: 12,
-          fontWeight: FontWeight.normal,
-          color: AppColors.textSecondary,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          color: selected ? AppColors.brown : AppColors.muted,
         );
       }),
     ),
   );
 }
 
-/// ThemeData gelap KulinerNusa (opsional fallback)
-ThemeData darkTheme() {
-  return lightTheme(); // Gunakan konsistensi light theme untuk keselarasan mockup
-}
+ThemeData darkTheme() => lightTheme();
