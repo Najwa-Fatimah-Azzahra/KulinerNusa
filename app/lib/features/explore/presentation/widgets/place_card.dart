@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/widgets/place_photo_image.dart';
 import '../../../onboarding/presentation/providers/onboarding_controller.dart';
 
 class PlaceCard extends StatelessWidget {
@@ -31,10 +32,17 @@ class PlaceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Header: Nama & Rating ─────────────────────────────────
+              // ── Header: Foto, Nama & Rating ───────────────────────────
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  PlacePhotoImage(
+                    place: place,
+                    width: 56,
+                    height: 56,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

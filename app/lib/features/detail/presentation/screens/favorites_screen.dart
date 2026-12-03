@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/place_photo_image.dart';
 import '../providers/detail_providers.dart';
 
 class FavoritesScreen extends ConsumerWidget {
@@ -34,7 +35,12 @@ class FavoritesScreen extends ConsumerWidget {
               itemBuilder: (ctx, i) {
                 final p = places[i];
                 return ListTile(
-                  leading: const Icon(Icons.restaurant),
+                  leading: PlacePhotoImage(
+                    place: p,
+                    width: 48,
+                    height: 48,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                   title: Text(p.name),
                   subtitle: Text('${p.city} • ${p.priceRangeFormatted}'),
                   trailing: p.isOpen

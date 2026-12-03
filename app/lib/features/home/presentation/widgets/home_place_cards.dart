@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/widgets/place_photo_image.dart';
 import '../../../recommendation/domain/recommendation_model.dart';
 
 class HomeRecommendationCard extends StatelessWidget {
@@ -29,17 +30,11 @@ class HomeRecommendationCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
+                  PlacePhotoImage(
+                    place: place,
+                    width: 72,
+                    height: 72,
                     borderRadius: BorderRadius.circular(12),
-                    child: place.photoUrls.isNotEmpty
-                        ? Image.network(
-                            place.photoUrls.first,
-                            width: 72,
-                            height: 72,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _placeholderIcon(),
-                          )
-                        : _placeholderIcon(),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -115,18 +110,6 @@ class HomeRecommendationCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _placeholderIcon() {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBEDDF),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(Icons.restaurant_menu, color: Color(0xFFC84825), size: 32),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/widgets/place_photo_image.dart';
 import 'place_review_card.dart';
 
 class PlaceDetailHeaderSection extends StatelessWidget {
@@ -19,6 +20,14 @@ class PlaceDetailHeaderSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        PlacePhotoImage(
+          place: place,
+          width: double.infinity,
+          height: 170,
+          borderRadius: BorderRadius.circular(14),
+          showTypeLabel: true,
+        ),
+        const SizedBox(height: 14),
         Row(
           children: [
             Container(

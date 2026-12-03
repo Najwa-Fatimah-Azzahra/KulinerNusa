@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/place_photo_image.dart';
 import '../../domain/recommendation_model.dart';
 
 class WhatToEatResultCard extends StatelessWidget {
@@ -31,39 +32,13 @@ class WhatToEatResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (place.photoUrls.isNotEmpty)
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-                child: Image.network(
-                  place.photoUrls.first,
-                  height: 130,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              )
-            else
-              Container(
-                height: 100,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFBEDDF),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.restaurant_menu, color: Color(0xFFC84825), size: 36),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        place.signatureMenu.take(2).join(' • '),
-                        style: const TextStyle(color: Color(0xFFC84825), fontSize: 12, fontWeight: FontWeight.w500),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            PlacePhotoImage(
+              place: place,
+              width: double.infinity,
+              height: place.photoUrls.isNotEmpty ? 130 : 100,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              showTypeLabel: true,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Column(
