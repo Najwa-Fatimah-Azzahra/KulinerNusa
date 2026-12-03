@@ -72,6 +72,56 @@ class PlacePhotoImage extends StatelessWidget {
   }
 
   Widget _buildPlaceholder() {
+    final assetPath = _assetForType(place.type);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          assetPath,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildGradientFallback(),
+        ),
+        if (showTypeLabel)
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _themeForType(place.type).label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String _assetForType(String type) {
+    switch (type) {
+      case 'makanan_berat':
+        return 'assets/images/placeholders/makanan_berat.jpg';
+      case 'camilan':
+        return 'assets/images/placeholders/camilan.jpg';
+      case 'minuman':
+        return 'assets/images/placeholders/minuman.jpg';
+      default:
+        return 'assets/images/placeholders/default.jpg';
+    }
+  }
+
+  Widget _buildGradientFallback() {
     final theme = _themeForType(place.type);
     final resolvedIconSize = iconSize ?? _defaultIconSize();
 
@@ -86,30 +136,7 @@ class PlacePhotoImage extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(theme.icon, color: theme.accent, size: resolvedIconSize),
-            if (showTypeLabel) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  theme.label,
-                  style: TextStyle(
-                    color: theme.accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+        child: Icon(theme.icon, color: theme.accent, size: resolvedIconSize),
       ),
     );
   }

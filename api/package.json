@@ -16,6 +16,7 @@
     "db:generate": "prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
     "seed:places": "ts-node prisma/seed.ts --places-only",
+    "fetch:photos": "ts-node scripts/fetch_place_photos.ts",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset --force"
   },
