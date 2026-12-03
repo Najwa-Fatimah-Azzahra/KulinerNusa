@@ -22,7 +22,7 @@ class ExploreFilter {
     this.priceMax,
     this.ratingMin,
     this.radiusKm = 50.0,
-    this.sort = 'rating_desc',
+    this.sort = 'distance_asc',
   });
 
   int get activeFilterCount {
@@ -76,7 +76,7 @@ class ExploreFilter {
   Map<String, dynamic> toQueryParams(double? lat, double? lng) {
     final map = <String, dynamic>{
       'radiusKm': radiusKm,
-      'sort': sort,
+      'sort': (lat == null || lng == null) && sort == 'distance_asc' ? 'newest' : sort,
       'limit': 50,
     };
     if (q != null && q!.trim().isNotEmpty) map['q'] = q!.trim();

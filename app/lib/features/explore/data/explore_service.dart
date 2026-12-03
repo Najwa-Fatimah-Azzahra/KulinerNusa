@@ -7,17 +7,32 @@ class ExploreService {
   final Dio _dio = ApiClient.instance.dio;
 
   Future<List<PlaceModel>> fetchPlaces(
-    ExploreFilter filter, {
-    double? lat,
-    double? lng,
-  }) async {
-    final queryParams = filter.toQueryParams(lat, lng);
-    final res = await _dio.get('/places', queryParameters: queryParams);
-    final data = res.data as Map<String, dynamic>;
-    final innerData = (data['data'] as Map<String, dynamic>)['data'] as List<dynamic>;
+  ExploreFilter filter, {
+  double? lat,
+  double? lng,
+  int maxPages = 5,
+}) async {
+  final all = <PlaceModel>[];
+  var page = 1;
+  var totalPages = 1;
 
-    return innerData
-        .map((item) => PlaceModel.fromJson(item as Map<String, dynamic>))
-        .toList();
-  }
+  do {
+    final params = {
+      ...filter.toQueryParams(lat, lng),
+      'page': page,
+      'limit': 20,
+    };
+    final res = await _dio.get('/places', queryParameters: params);
+    final inner = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+    final list = inner['data'] as List<dynamic>;
+
+    all.addAll(list.map((e) => PlaceModel.fromJson(e as Map<String, dynamic>)));
+
+    final pagination = inner['pagination'] as Map<String, dynamic>?;
+    totalPages = (pagination?['totalPages'] as num?)?.toInt() ?? 1;
+    page++;
+  } while (page <= totalPages && page <= maxPages);
+
+  return all;
+}
 }
