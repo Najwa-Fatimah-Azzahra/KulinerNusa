@@ -41,6 +41,8 @@ export async function getStats() {
     rejectedPlaces,
     totalReviews,
     openReports,
+    taggedPlaces,
+    untaggedPlaces,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.place.count(),
@@ -49,6 +51,8 @@ export async function getStats() {
     prisma.place.count({ where: { status: 'REJECTED' } }),
     prisma.review.count(),
     prisma.report.count({ where: { status: 'OPEN' } }),
+    prisma.place.count({ where: { taggedByAdmin: true } }),
+    prisma.place.count({ where: { taggedByAdmin: false } }),
   ]);
 
   return {
@@ -59,6 +63,8 @@ export async function getStats() {
     rejectedPlaces,
     totalReviews,
     openReports,
+    taggedPlaces,
+    untaggedPlaces,
   };
 }
 

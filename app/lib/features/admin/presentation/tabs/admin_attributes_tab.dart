@@ -7,6 +7,8 @@ import '../widgets/admin_cards.dart';
 class AdminAttributesTab extends StatelessWidget {
   final List<PlaceModel> untaggedPlaces;
   final int untaggedIndex;
+  final int taggedCount;
+  final int totalCount;
   final AdminAttributesFormState form;
   final bool savingAttr;
   final VoidCallback onChanged;
@@ -20,6 +22,8 @@ class AdminAttributesTab extends StatelessWidget {
     super.key,
     required this.untaggedPlaces,
     required this.untaggedIndex,
+    required this.taggedCount,
+    required this.totalCount,
     required this.form,
     required this.savingAttr,
     required this.onChanged,
@@ -73,7 +77,8 @@ class AdminAttributesTab extends StatelessWidget {
 
     final safeIndex = untaggedIndex.clamp(0, untaggedPlaces.length - 1);
     final p = untaggedPlaces[safeIndex];
-    final progress = (safeIndex + 1) / untaggedPlaces.length;
+    final effectiveTotal = totalCount > 0 ? totalCount : untaggedPlaces.length;
+    final progress = effectiveTotal > 0 ? (taggedCount / effectiveTotal).clamp(0.0, 1.0) : 0.0;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -81,7 +86,7 @@ class AdminAttributesTab extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('${safeIndex + 1} dari ${untaggedPlaces.length} tempat', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFC84825))),
+            Text('$taggedCount dari $effectiveTotal selesai', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFC84825))),
             Text('${(progress * 100).toInt()}% selesai', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: Color(0xFF7A726D))),
           ],
         ),

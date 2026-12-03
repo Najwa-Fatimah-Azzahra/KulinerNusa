@@ -104,6 +104,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     } catch (_) {}
   }
 
+  int get _taggedCount => (_stats['taggedPlaces'] as num?)?.toInt() ?? 0;
+  int get _untaggedTotalCount => (_stats['untaggedPlaces'] as num?)?.toInt() ?? _untaggedPlaces.length;
+  int get _totalPlacesCount => (_stats['totalPlaces'] as num?)?.toInt() ?? (_taggedCount + _untaggedPlaces.length);
+
   String get _currentTitle => switch (_currentIndex) {
         1 => 'Verifikasi tempat',
         2 => 'Lengkapi atribut',
@@ -114,7 +118,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   String get _currentSubtitle => switch (_currentIndex) {
         0 => 'Halo, Administrator',
         1 => '${_pendingPlaces.length} menunggu',
-        2 => _untaggedPlaces.isEmpty ? '0 tempat' : '${_untaggedIndex + 1} dari ${_untaggedPlaces.length} tempat',
+        2 => _untaggedPlaces.isEmpty ? '0 tempat' : '$_taggedCount dari $_totalPlacesCount selesai',
         3 => 'Total harus 100%',
         _ => '',
       };
@@ -228,7 +232,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 AdminStatsTab(
                   stats: _stats,
                   pendingCount: _pendingPlaces.length,
-                  untaggedCount: _untaggedPlaces.length,
+                  untaggedCount: _untaggedTotalCount,
                   reportsCount: _reports.length,
                   onSwitchTab: (idx) => setState(() => _currentIndex = idx),
                   onOpenUsers: _openUsersPage,
@@ -246,6 +250,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 AdminAttributesTab(
                   untaggedPlaces: _untaggedPlaces,
                   untaggedIndex: _untaggedIndex,
+                  taggedCount: _taggedCount,
+                  totalCount: _totalPlacesCount,
                   form: _attrForm,
                   savingAttr: _savingAttr,
                   onChanged: () => setState(() {}),
@@ -292,7 +298,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       bottomNavigationBar: AdminDashboardNavBar(
         currentIndex: _currentIndex,
         pendingCount: _pendingPlaces.length,
-        untaggedCount: _untaggedPlaces.length,
+        untaggedCount: _untaggedTotalCount,
         onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
       ),
     );
