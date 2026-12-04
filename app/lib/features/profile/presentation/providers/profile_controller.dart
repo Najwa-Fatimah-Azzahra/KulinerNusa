@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../auth/domain/user_model.dart';
@@ -93,20 +94,32 @@ class ProfileController extends AutoDisposeNotifier<ProfileState> {
     }
   }
 
-  /// Memilih foto dari galeri & menyimpannya sebagai base64 ke backend
-  Future<bool> uploadPhoto() async {
-    final picker = ImagePicker();
-    final XFile? picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 512,
-      maxHeight: 512,
-      imageQuality: 75,
-    );
-    if (picked == null) return false;
+  /// Memilih gambar dari galeri/kamera dan mengembalikan bytes mentah (belum diunggah).
+  Future<Uint8List?> pickPhotoBytes(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final XFile? picked = await picker.pickImage(source: source);
+      if (picked == null) return null;
+      return await picked.readAsBytes();
+    } on PlatformException catch (e) {
+      final code = e.code.toLowerCase();
+      final denied = code.contains('denied') || code.contains('permission');
+      state = state.copyWith(
+        message: denied
+            ? 'Izin akses ${source == ImageSource.camera ? 'kamera' : 'galeri'} ditolak. Aktifkan izin di pengaturan perangkat.'
+            : 'Gagal membuka ${source == ImageSource.camera ? 'kamera' : 'galeri'}: ${e.message ?? e.code}',
+      );
+      return null;
+    } catch (e) {
+      state = state.copyWith(message: 'Gagal memilih foto: $e');
+      return null;
+    }
+  }
 
+  /// Mengunggah bytes foto yang sudah dipotong & dikompres ke backend
+  Future<bool> uploadPhotoBytes(Uint8List bytes) async {
     state = state.copyWith(isSaving: true, clearMessage: true);
     try {
-      final bytes = await picked.readAsBytes();
       final base64Str = 'data:image/jpeg;base64,${base64Encode(bytes)}';
 
       final svc = ref.read(profileServiceProvider);
@@ -132,6 +145,38 @@ class ProfileController extends AutoDisposeNotifier<ProfileState> {
       state = state.copyWith(
         isSaving: false,
         message: 'Gagal mengganti foto profil: $e',
+      );
+      return false;
+    }
+  }
+
+  /// Menghapus foto profil dari backend
+  Future<bool> deletePhoto() async {
+    state = state.copyWith(isSaving: true, clearMessage: true);
+    try {
+      final svc = ref.read(profileServiceProvider);
+      final updated = await svc.updateProfile(clearPhoto: true);
+
+      state = state.copyWith(
+        profile: AsyncData(updated),
+        isSaving: false,
+        message: 'Foto profil berhasil dihapus',
+      );
+
+      ref.read(authControllerProvider.notifier).updateUser(
+            UserModel(
+              id: updated.id,
+              name: updated.name,
+              email: updated.email,
+              role: updated.role,
+              photoUrl: updated.photoUrl,
+            ),
+          );
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isSaving: false,
+        message: 'Gagal menghapus foto profil: $e',
       );
       return false;
     }

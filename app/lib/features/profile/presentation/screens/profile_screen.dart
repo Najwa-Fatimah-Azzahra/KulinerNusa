@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_feedback_widgets.dart';
@@ -11,6 +13,7 @@ import '../providers/profile_controller.dart';
 import '../widgets/profile_cards.dart';
 import '../widgets/profile_dialogs.dart';
 import '../widgets/profile_settings_cards.dart';
+import 'profile_photo_crop_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -62,9 +65,19 @@ class ProfileScreen extends ConsumerWidget {
                   email: profile.email,
                   roleLabel: profile.role,
                   avatarImage: profile.photoUrl != null ? _buildImageProvider(profile.photoUrl!) : null,
-                  onAvatarTap: () => ctrl.uploadPhoto(),
+                  onAvatarTap: () => _showPhotoOptions(
+                    context,
+                    ctrl,
+                    hasPhoto: profile.photoUrl != null && profile.photoUrl!.isNotEmpty,
+                  ),
                   onNameTap: () => showEditNameDialog(context, profile.name, ctrl),
                 ),
+                if (state.isSaving)
+                  const LinearProgressIndicator(
+                    minHeight: 3,
+                    color: AppColors.brown,
+                    backgroundColor: AppColors.creamSoft,
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                   child: Column(
@@ -151,6 +164,70 @@ class ProfileScreen extends ConsumerWidget {
       }
     }
     return NetworkImage(url);
+  }
+
+  Future<void> _showPhotoOptions(
+    BuildContext context,
+    ProfileController ctrl, {
+    required bool hasPhoto,
+  }) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Foto Profil',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppColors.brown),
+                title: const Text('Pilih dari Galeri'),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              ),
+              if (!kIsWeb)
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined, color: AppColors.brown),
+                  title: const Text('Ambil dari Kamera'),
+                  onTap: () => Navigator.pop(ctx, 'camera'),
+                ),
+              if (hasPhoto)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  title: const Text('Hapus foto', style: TextStyle(color: AppColors.danger)),
+                  onTap: () => Navigator.pop(ctx, 'delete'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (action == null || !context.mounted) return;
+    if (action == 'delete') {
+      await ctrl.deletePhoto();
+      return;
+    }
+
+    final source = action == 'camera' ? ImageSource.camera : ImageSource.gallery;
+    final rawBytes = await ctrl.pickPhotoBytes(source);
+    if (rawBytes == null || !context.mounted) return;
+
+    final croppedBytes = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => ProfilePhotoCropScreen(imageBytes: rawBytes),
+      ),
+    );
+    if (croppedBytes == null || !context.mounted) return;
+
+    await ctrl.uploadPhotoBytes(croppedBytes);
   }
 }
 
