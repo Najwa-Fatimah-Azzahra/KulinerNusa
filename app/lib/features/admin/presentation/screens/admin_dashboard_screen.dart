@@ -219,10 +219,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       appBar: AdminDashboardAppBar(
         title: _currentTitle,
         subtitle: _currentSubtitle,
-        reportsCount: _reports.length,
-        onOpenUsers: _openUsersPage,
-        onOpenReports: _openReportsPage,
-        onOpenImport: _openImportScreen,
         onRefresh: _loadAll,
       ),
       body: _loading

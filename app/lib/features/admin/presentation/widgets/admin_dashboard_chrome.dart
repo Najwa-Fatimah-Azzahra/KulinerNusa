@@ -1,25 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_chips.dart';
 import '../../../../core/widgets/app_feedback_widgets.dart';
 
 class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String subtitle;
-  final int reportsCount;
-  final VoidCallback onOpenUsers;
-  final VoidCallback onOpenReports;
-  final VoidCallback onOpenImport;
   final VoidCallback onRefresh;
 
   const AdminDashboardAppBar({
     super.key,
     required this.title,
     required this.subtitle,
-    required this.reportsCount,
-    required this.onOpenUsers,
-    required this.onOpenReports,
-    required this.onOpenImport,
     required this.onRefresh,
   });
 
@@ -40,7 +31,7 @@ class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidge
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 14),
           child: Row(
             children: [
               if (Navigator.of(context).canPop()) ...[
@@ -57,9 +48,8 @@ class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidge
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-              ] else
-                const SizedBox(width: 4),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,32 +70,6 @@ class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidge
                       ),
                   ],
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.people_outline, color: AppColors.cream),
-                tooltip: 'Kelola Pengguna',
-                onPressed: onOpenUsers,
-              ),
-              IconButton(
-                icon: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(Icons.shield_outlined, color: AppColors.cream),
-                    if (reportsCount > 0)
-                      Positioned(
-                        right: -6,
-                        top: -6,
-                        child: CountBadge(count: reportsCount),
-                      ),
-                  ],
-                ),
-                tooltip: 'Moderasi Laporan',
-                onPressed: onOpenReports,
-              ),
-              IconButton(
-                icon: const Icon(Icons.cloud_download_outlined, color: AppColors.cream),
-                tooltip: 'Import Tempat',
-                onPressed: onOpenImport,
               ),
               IconButton(
                 icon: const Icon(Icons.refresh, color: AppColors.cream),
