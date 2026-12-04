@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../config/api_config.dart';
 import '../models/place_model.dart';
 import '../theme/app_colors.dart';
 
@@ -41,12 +42,13 @@ class PlacePhotoImage extends StatelessWidget {
       return _buildPlaceholder();
     }
 
-    final url = place.photoUrls.first.trim();
-    if (url.startsWith('data:image')) {
-      final bytes = _decodeDataUri(url);
+    final rawUrl = place.photoUrls.first.trim();
+    if (rawUrl.startsWith('data:image')) {
+      final bytes = _decodeDataUri(rawUrl);
       if (bytes != null) {
         return Image.memory(
           bytes,
+          key: ValueKey('${place.id}_${place.photoVersion ?? rawUrl.length}'),
           width: width,
           height: height,
           fit: BoxFit.cover,
@@ -56,13 +58,23 @@ class PlacePhotoImage extends StatelessWidget {
       return _buildPlaceholder();
     }
 
+    final resolvedUrl = _resolveNetworkUrl(rawUrl);
     return Image.network(
-      url,
+      resolvedUrl,
+      key: ValueKey('${place.id}_$resolvedUrl'),
       width: width,
       height: height,
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => _buildPlaceholder(),
     );
+  }
+
+  String _resolveNetworkUrl(String url) {
+    final full = url.startsWith('http') ? url : '${kApiBaseUrl.replaceAll('/api/v1', '')}$url';
+    final v = place.photoVersion;
+    if (v == null || v.isEmpty) return full;
+    final sep = full.contains('?') ? '&' : '?';
+    return '$full${sep}v=${Uri.encodeQueryComponent(v)}';
   }
 
   Uint8List? _decodeDataUri(String uri) {

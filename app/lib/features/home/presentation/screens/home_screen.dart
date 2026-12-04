@@ -61,7 +61,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   if (user?.role == 'ADMIN') ...[
                     InkWell(
-                      onTap: () => context.push('/admin'),
+                      onTap: () async {
+                        await context.push('/admin');
+                        ref.invalidate(homeRecommendationsProvider);
+                        ref.invalidate(homeNearbyPlacesProvider);
+                      },
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

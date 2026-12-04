@@ -106,7 +106,6 @@ class AppHeader extends StatelessWidget {
     Key? key,
     required String locationText,
     String? greeting,
-    bool showLogo = true,
     TextEditingController? searchController,
     VoidCallback? onLocationTap,
     VoidCallback? onSearchTap,
@@ -121,17 +120,6 @@ class AppHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (showLogo) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Image.asset('assets/images/logo.jpg', height: 28, fit: BoxFit.contain),
-                ),
-                const SizedBox(width: 10),
-              ],
               Expanded(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
@@ -163,7 +151,7 @@ class AppHeader extends StatelessWidget {
               if (trailing != null) trailing,
             ],
           ),
-          if (!showLogo && greeting != null && greeting.isNotEmpty) ...[
+          if (greeting != null && greeting.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               greeting,

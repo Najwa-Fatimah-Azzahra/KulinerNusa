@@ -19,6 +19,7 @@ class PlaceModel {
   final bool isOpen;
   final double? distanceKm;
   final List<String> photoUrls;
+  final String? photoVersion;
   final int pedas;
   final int manis;
   final int gurih;
@@ -54,6 +55,7 @@ class PlaceModel {
     required this.isOpen,
     this.distanceKm,
     this.photoUrls = const [],
+    this.photoVersion,
     this.pedas = 1,
     this.manis = 1,
     this.gurih = 2,
@@ -80,6 +82,10 @@ class PlaceModel {
         .map((p) => p is Map<String, dynamic> ? (p['url'] as String? ?? '') : p.toString())
         .where((u) => u.isNotEmpty)
         .toList();
+    final firstPhotoMap = rawPhotos.isNotEmpty && rawPhotos.first is Map<String, dynamic>
+        ? rawPhotos.first as Map<String, dynamic>
+        : null;
+    final photoVersion = (firstPhotoMap?['createdAt'] ?? firstPhotoMap?['id'] ?? map['updatedAt'])?.toString();
 
     return PlaceModel(
       id: (map['id'] ?? '').toString(),
@@ -108,6 +114,7 @@ class PlaceModel {
       isOpen: map['isOpen'] as bool? ?? true,
       distanceKm: (map['distanceKm'] as num?)?.toDouble(),
       photoUrls: photoList,
+      photoVersion: photoVersion,
       pedas: (map['pedas'] as num?)?.toInt() ?? 1,
       manis: (map['manis'] as num?)?.toInt() ?? 1,
       gurih: (map['gurih'] as num?)?.toInt() ?? 2,
