@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,14 +56,14 @@ class ProfileScreen extends ConsumerWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                GestureDetector(
-                  onTap: () => showEditNameDialog(context, profile.name, ctrl),
-                  child: AppHeader.profile(
-                    initials: initials,
-                    name: profile.name,
-                    email: profile.email,
-                    roleLabel: profile.role,
-                  ),
+                AppHeader.profile(
+                  initials: initials,
+                  name: profile.name,
+                  email: profile.email,
+                  roleLabel: profile.role,
+                  avatarImage: profile.photoUrl != null ? _buildImageProvider(profile.photoUrl!) : null,
+                  onAvatarTap: () => ctrl.uploadPhoto(),
+                  onNameTap: () => showEditNameDialog(context, profile.name, ctrl),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
@@ -135,6 +136,17 @@ class ProfileScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  ImageProvider? _buildImageProvider(String url) {
+    if (url.startsWith('data:')) {
+      try {
+        return MemoryImage(base64Decode(url.split(',').last));
+      } catch (_) {
+        return null;
+      }
+    }
+    return NetworkImage(url);
   }
 }
 

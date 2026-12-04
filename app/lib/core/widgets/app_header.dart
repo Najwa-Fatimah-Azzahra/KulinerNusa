@@ -178,18 +178,46 @@ class AppHeader extends StatelessWidget {
     required String name,
     required String email,
     required String roleLabel,
+    ImageProvider? avatarImage,
+    VoidCallback? onAvatarTap,
+    VoidCallback? onNameTap,
   }) {
     return AppHeader(
       key: key,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 30,
-            backgroundColor: AppColors.yellow,
-            child: Text(
-              initials,
-              style: const TextStyle(color: AppColors.brownDark, fontSize: 20, fontWeight: FontWeight.w800),
+          GestureDetector(
+            onTap: onAvatarTap,
+            child: Stack(
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: AppColors.yellow,
+                  backgroundImage: avatarImage,
+                  child: avatarImage == null
+                      ? Text(
+                          initials,
+                          style: const TextStyle(color: AppColors.brownDark, fontSize: 20, fontWeight: FontWeight.w800),
+                        )
+                      : null,
+                ),
+                if (onAvatarTap != null)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: AppColors.brown,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.surface, width: 1.5),
+                      ),
+                      child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 13),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: 14),
@@ -197,11 +225,25 @@ class AppHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                GestureDetector(
+                  onTap: onNameTap,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (onNameTap != null) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.edit_outlined, color: AppColors.cream, size: 16),
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
