@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/place_photo_image.dart';
 import '../../domain/recommendation_model.dart';
 
@@ -7,27 +8,16 @@ class WhatToEatResultCard extends StatelessWidget {
   final RecommendationModel item;
   final int? rankNumber;
 
-  const WhatToEatResultCard({
-    super.key,
-    required this.item,
-    this.rankNumber,
-  });
+  const WhatToEatResultCard({super.key, required this.item, this.rankNumber});
 
   @override
   Widget build(BuildContext context) {
     final place = item.place;
-    const greenAccent = Color(0xFF2E6B4D);
-    const greenLight = Color(0xFFE8F5EE);
 
     return Card(
-      elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFEAE5DC)),
-      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => context.push('/places/${place.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +26,7 @@ class WhatToEatResultCard extends StatelessWidget {
               place: place,
               width: double.infinity,
               height: place.photoUrls.isNotEmpty ? 130 : 100,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
               showTypeLabel: true,
             ),
             Padding(
@@ -45,18 +35,13 @@ class WhatToEatResultCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: const Color(0xFFC84825),
+                        backgroundColor: AppColors.brown,
                         child: Text(
                           '${rankNumber ?? 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -66,7 +51,7 @@ class WhatToEatResultCard extends StatelessWidget {
                           children: [
                             Text(
                               place.name,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -75,21 +60,18 @@ class WhatToEatResultCard extends StatelessWidget {
                               children: [
                                 Text(
                                   place.priceRangeFormatted,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A726D)),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
                                 ),
                                 if (place.distanceFormatted.isNotEmpty) ...[
-                                  const Text(' • ', style: TextStyle(color: Colors.grey)),
-                                  Text(
-                                    place.distanceFormatted,
-                                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                  ),
+                                  const Text(' · ', style: TextStyle(color: AppColors.muted)),
+                                  Text(place.distanceFormatted, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                                 ],
                               ],
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
+                      const Icon(Icons.chevron_right, size: 20, color: AppColors.muted),
                     ],
                   ),
                   if (item.explanation.isNotEmpty) ...[
@@ -97,18 +79,18 @@ class WhatToEatResultCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       decoration: BoxDecoration(
-                        color: greenLight,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: greenAccent.withValues(alpha: 0.25)),
+                        color: AppColors.cream,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.eco_outlined, size: 16, color: greenAccent),
+                          const Icon(Icons.auto_awesome_outlined, size: 15, color: AppColors.brown),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               item.explanation,
-                              style: const TextStyle(fontSize: 12, color: greenAccent, fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 12, color: AppColors.brownDark, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],

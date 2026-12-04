@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../widgets/notification_test_card.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
@@ -49,11 +50,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.green.shade200),
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.border),
               ),
-              child: const Text('Notifikasi Lokal Terpicu!', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: const Text('Notifikasi Lokal Terpicu!', style: TextStyle(color: AppColors.brownDark, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
           ],
         ),

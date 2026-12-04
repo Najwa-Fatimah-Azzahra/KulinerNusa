@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../providers/profile_controller.dart';
-
-const kProfileTerracotta = Color(0xFFC84825);
-const kProfileTerracottaLight = Color(0xFFFBEDDF);
-const kProfileGreen = Color(0xFF2E6B4D);
-const kProfileGreenLight = Color(0xFFE8F5EE);
-const kProfileCream = Color(0xFFFAF6F1);
 
 void showEditNameDialog(BuildContext context, String currentName, ProfileController ctrl) {
   final tc = TextEditingController(text: currentName);
@@ -22,7 +17,7 @@ void showEditNameDialog(BuildContext context, String currentName, ProfileControl
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: kProfileTerracotta),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.brown),
           onPressed: () async {
             final newName = tc.text.trim();
             if (newName.isNotEmpty && newName != currentName) {
@@ -46,7 +41,7 @@ void confirmResetTasteDialog(BuildContext context, ProfileController ctrl) {
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: kProfileTerracotta),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.brown),
           onPressed: () async {
             Navigator.of(ctx).pop();
             await ctrl.resetTasteProfile();
@@ -69,7 +64,7 @@ void confirmDeleteAccountDialog(BuildContext context, ProfileController ctrl) {
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
           onPressed: () async {
             Navigator.of(ctx).pop();
             final ok = await ctrl.deleteAccount();

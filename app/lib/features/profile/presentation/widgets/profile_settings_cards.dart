@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_feedback_widgets.dart';
 import '../providers/profile_controller.dart';
 import '../screens/notification_settings_screen.dart';
 import 'profile_cards.dart';
-import 'profile_dialogs.dart';
 
 class ProfileRadiusCard extends StatelessWidget {
   final int radiusKm;
@@ -17,39 +18,24 @@ class ProfileRadiusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Icon(Icons.near_me_outlined, color: kProfileTerracotta, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'Radius Pencarian Default',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF2D2522),
-                    ),
-              ),
+              Icon(Icons.near_me_outlined, color: AppColors.brown, size: 20),
+              SizedBox(width: 8),
+              Text('Radius Pencarian Default', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             'Jarak pencarian tempat kuliner di sekitarmu: $radiusKm km',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF7A6960)),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
-          SliderTheme(
-            data: SliderThemeData(
-              activeTrackColor: kProfileTerracotta,
-              thumbColor: kProfileTerracotta,
-              inactiveTrackColor: kProfileTerracottaLight,
-              overlayColor: kProfileTerracotta.withValues(alpha: 0.15),
-            ),
-            child: Slider(
-              value: radiusKm.toDouble(),
-              min: 1,
-              max: 25,
-              divisions: 24,
-              label: '$radiusKm km',
-              onChanged: (val) => ctrl.setRadius(val.round()),
-            ),
+          AppSlider(
+            value: radiusKm.toDouble(),
+            min: 1,
+            max: 25,
+            divisions: 24,
+            onChanged: (val) => ctrl.setRadius(val.round()),
           ),
         ],
       ),
@@ -63,17 +49,18 @@ class ProfileNotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProfileCardContainer(
+      backgroundColor: AppColors.cream,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(color: kProfileGreenLight, shape: BoxShape.circle),
-          child: const Icon(Icons.notifications_active_outlined, color: kProfileGreen, size: 22),
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.yellow, shape: BoxShape.circle),
+          child: const Icon(Icons.notifications_active_outlined, color: AppColors.brownDark, size: 22),
         ),
-        title: const Text('Pengingat Jam Makan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: const Text('Jadwal sarapan, makan siang & malam', style: TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, color: kProfileGreen),
+        title: const Text('Pengingat Jam Makan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.ink)),
+        subtitle: const Text('Jadwal sarapan, makan siang & malam', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        trailing: const Icon(Icons.chevron_right, color: AppColors.brown),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
@@ -89,20 +76,19 @@ class ProfileAdminCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProfileCardContainer(
-      borderColor: kProfileTerracotta.withValues(alpha: 0.5),
-      backgroundColor: kProfileTerracottaLight,
+      borderColor: AppColors.brown.withValues(alpha: 0.4),
+      backgroundColor: AppColors.cream,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(color: kProfileTerracotta, shape: BoxShape.circle),
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.brown, shape: BoxShape.circle),
           child: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 22),
         ),
-        title: const Text('Dashboard Admin',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: kProfileTerracotta)),
-        subtitle: const Text('Verifikasi tempat, moderasi & bobot rekomendasi', style: TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, color: kProfileTerracotta),
+        title: const Text('Dashboard Admin', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.brown)),
+        subtitle: const Text('Verifikasi tempat, moderasi & bobot rekomendasi', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        trailing: const Icon(Icons.chevron_right, color: AppColors.brown),
         onTap: () => context.push('/admin'),
       ),
     );
