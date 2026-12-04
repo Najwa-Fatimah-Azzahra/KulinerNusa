@@ -4,7 +4,7 @@ import { learnFromPlaceAction } from '../users/tasteLearning';
 export async function listFavorites(userId: string) {
   const favorites = await prisma.favorite.findMany({
     where: { userId },
-    include: { place: true },
+    include: { place: { include: { photos: { take: 3 } } } },
     orderBy: { createdAt: 'desc' },
   });
   return favorites.map((f: { place: unknown }) => f.place);

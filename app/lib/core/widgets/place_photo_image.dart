@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/place_model.dart';
@@ -66,7 +67,13 @@ class PlacePhotoImage extends StatelessWidget {
 
   Uint8List? _decodeDataUri(String uri) {
     try {
-      return Uri.parse(uri).data?.contentAsBytes();
+      final parsed = Uri.parse(uri).data?.contentAsBytes();
+      if (parsed != null) return parsed;
+    } catch (_) {}
+    try {
+      final commaIdx = uri.indexOf(',');
+      final raw = commaIdx != -1 ? uri.substring(commaIdx + 1) : uri;
+      return base64Decode(raw);
     } catch (_) {
       return null;
     }
