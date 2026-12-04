@@ -63,6 +63,7 @@ class OnboardingScreen extends ConsumerWidget {
                       AppChip(
                         label: kSpiceOptions[i],
                         selected: s.spiceLevel == i,
+                        variant: AppChipVariant.mealTime,
                         onSelected: (_) => c.setSpice(i),
                       ),
                       if (i < kSpiceOptions.length - 1) const SizedBox(width: 8),
@@ -81,6 +82,7 @@ class OnboardingScreen extends ConsumerWidget {
                     AppChip(
                       label: e.value,
                       selected: s.cuisines.contains(e.key),
+                      variant: AppChipVariant.form,
                       onSelected: (_) => c.toggleCuisine(e.key),
                     ),
                 ],
@@ -122,7 +124,8 @@ class OnboardingScreen extends ConsumerWidget {
                 child: SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                   title: const Text('Halal saja', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.ink)),
-                  activeTrackColor: AppColors.brown,
+                  activeTrackColor: AppColors.yellow,
+                  activeThumbColor: AppColors.brownDark,
                   value: s.halalOnly,
                   onChanged: c.setHalal,
                 ),
@@ -138,7 +141,8 @@ class OnboardingScreen extends ConsumerWidget {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                   title: const Text('Izinkan lokasi (GPS)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.ink)),
                   subtitle: const Text('Untuk menampilkan rekomendasi terdekat', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                  activeTrackColor: AppColors.brown,
+                  activeTrackColor: AppColors.orange,
+                  activeThumbColor: AppColors.brownDark,
                   value: s.useGps,
                   onChanged: c.setUseGps,
                 ),
