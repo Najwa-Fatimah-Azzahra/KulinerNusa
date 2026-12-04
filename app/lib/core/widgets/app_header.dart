@@ -107,6 +107,7 @@ class AppHeader extends StatelessWidget {
     required String locationText,
     required String greeting,
     TextEditingController? searchController,
+    VoidCallback? onLocationTap,
     VoidCallback? onSearchTap,
     ValueChanged<String>? onSearchSubmitted,
     Widget? trailing,
@@ -119,14 +120,32 @@ class AppHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, color: AppColors.cream, size: 15),
-              const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  locationText,
-                  style: const TextStyle(color: AppColors.cream, fontSize: 12, fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: onLocationTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.location_on_outlined, color: AppColors.cream, size: 15),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            locationText,
+                            style: const TextStyle(color: AppColors.cream, fontSize: 12, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (onLocationTap != null) ...[
+                          const SizedBox(width: 2),
+                          const Icon(Icons.keyboard_arrow_down, color: AppColors.cream, size: 16),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
               if (trailing != null) trailing,
@@ -136,7 +155,7 @@ class AppHeader extends StatelessWidget {
           Text(
             greeting,
             style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 14),

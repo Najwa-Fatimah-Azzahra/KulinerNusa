@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_header.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../providers/home_providers.dart';
 import '../widgets/home_place_cards.dart';
+import '../widgets/location_picker_sheet.dart';
 import '../widgets/weather_context_banner.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
+    final locationLabel = ref.watch(homeLocationLabelProvider).valueOrNull ?? 'Surabaya';
     final contextAsync = ref.watch(homeContextProvider);
     final recsAsync = ref.watch(homeRecommendationsProvider);
     final nearbyAsync = ref.watch(homeNearbyPlacesProvider);
@@ -42,8 +44,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           padding: EdgeInsets.zero,
           children: [
             AppHeader.home(
-              locationText: 'Surabaya · Sidoarjo · Gresik',
+              locationText: locationLabel,
               greeting: greeting,
+              onLocationTap: () => showHomeLocationPicker(context, ref),
               onSearchTap: () => context.push('/explore'),
               trailing: IconButton(
                 icon: const Icon(Icons.favorite_border, color: AppColors.cream),
