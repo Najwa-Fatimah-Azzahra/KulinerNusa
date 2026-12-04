@@ -5,11 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/models/place_model.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../explore/presentation/providers/explore_controller.dart';
+import '../../../home/presentation/providers/home_providers.dart';
 import '../../../review/data/review_service.dart';
 import '../../../review/domain/review_model.dart';
 import '../providers/detail_providers.dart';
 import '../widgets/place_detail_header_section.dart';
 import '../widgets/place_review_card.dart';
+import 'place_reviews_screen.dart';
 
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   final String placeId;
@@ -103,10 +107,19 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
     setState(() {});
   }
 
+  void _onReviewSubmitted() {
+    widget.onRefresh();
+    _loadReviews();
+    ref.invalidate(homeRecommendationsProvider);
+    ref.invalidate(homeNearbyPlacesProvider);
+    ref.invalidate(exploreControllerProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final favState = ref.watch(placeFavoriteProvider(widget.place.id));
     final favNotifier = ref.read(placeFavoriteProvider(widget.place.id).notifier);
+    final isAuthenticated = ref.watch(authControllerProvider).isAuthenticated;
     final heroHeight = MediaQuery.sizeOf(context).height * 0.28;
 
     return Scaffold(
@@ -153,62 +166,168 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Ulasan (${widget.place.ratingCount})',
-                      style: const TextStyle(color: AppColors.ink, fontSize: 17, fontWeight: FontWeight.w800),
+                    const Text(
+                      'Ulasan',
+                      style: TextStyle(color: AppColors.ink, fontSize: 17, fontWeight: FontWeight.w800),
                     ),
-                    AccentButton(
-                      label: 'Tulis Ulasan',
-                      icon: Icons.rate_review_outlined,
-                      fullWidth: false,
-                      onPressed: () async {
-                        final result = await context.push<bool>(
-                          '/review/${widget.place.id}',
-                          extra: widget.place.name,
-                        );
-                        if (result == true) {
-                          widget.onRefresh();
-                          _loadReviews();
-                        }
-                      },
-                    ),
+                    if (isAuthenticated)
+                      AccentButton(
+                        label: 'Tulis Ulasan',
+                        icon: Icons.rate_review_outlined,
+                        fullWidth: false,
+                        onPressed: () async {
+                          final result = await context.push<bool>(
+                            '/review/${widget.place.id}',
+                            extra: widget.place.name,
+                          );
+                          if (result == true) {
+                            _onReviewSubmitted();
+                          }
+                        },
+                      ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        widget.place.ratingAvg.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.ink,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ReviewStarRow(rating: widget.place.ratingAvg, size: 18),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${widget.place.ratingCount} ulasan',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 FutureBuilder<List<ReviewModel>>(
                   future: _reviewsFuture,
                   builder: (context, snap) {
                     if (snap.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+                      return const PlaceReviewSkeletonList(count: 3);
+                    }
+                    if (snap.hasError) {
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.error_outline, color: AppColors.danger, size: 32),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Gagal memuat ulasan.',
+                              style: TextStyle(color: AppColors.muted),
+                            ),
+                            const SizedBox(height: 10),
+                            PrimaryButton(
+                              label: 'Coba Lagi',
+                              fullWidth: false,
+                              onPressed: _loadReviews,
+                            ),
+                          ],
+                        ),
                       );
                     }
-                    final reviews = snap.data ?? [];
+                    final reviews = [...(snap.data ?? const <ReviewModel>[])]
+                      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
                     if (reviews.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Center(
                           child: Text(
-                            'Belum ada ulasan. Jadilah yang pertama mengulas!',
+                            'Belum ada ulasan. Jadilah yang pertama!',
+                            textAlign: TextAlign.center,
                             style: TextStyle(color: AppColors.muted),
                           ),
                         ),
                       );
                     }
+                    final latestFive = reviews.take(5).toList();
                     return Column(
-                      children: reviews
-                          .map(
-                            (r) => PlaceReviewCard(
-                              review: r,
-                              onReport: () => _showReportDialog(
-                                title: 'Laporkan Ulasan',
-                                hint: 'Alasan: spam, kata kasar, tidak pantas...',
-                                onSubmit: (reason) => _reviewSvc.reportReview(r.id, reason),
-                                successMessage: 'Laporan ulasan terkirim',
-                              ),
+                      children: [
+                        ...latestFive.map(
+                          (r) => PlaceReviewCard(
+                            review: r,
+                            onReport: () => _showReportDialog(
+                              title: 'Laporkan Ulasan',
+                              hint: 'Alasan: spam, kata kasar, tidak pantas...',
+                              onSubmit: (reason) => _reviewSvc.reportReview(r.id, reason),
+                              successMessage: 'Laporan ulasan terkirim',
                             ),
-                          )
-                          .toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.brownDark,
+                              side: const BorderSide(color: AppColors.border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            onPressed: () async {
+                              final changed = await Navigator.of(context).push<bool>(
+                                MaterialPageRoute(
+                                  builder: (_) => PlaceReviewsScreen(
+                                    placeId: widget.place.id,
+                                    placeName: widget.place.name,
+                                    ratingAvg: widget.place.ratingAvg,
+                                    ratingCount: widget.place.ratingCount,
+                                  ),
+                                ),
+                              );
+                              if (changed == true) {
+                                _onReviewSubmitted();
+                              }
+                            },
+                            icon: const Icon(Icons.forum_outlined, size: 18),
+                            label: const Text(
+                              'Lihat semua ulasan',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
