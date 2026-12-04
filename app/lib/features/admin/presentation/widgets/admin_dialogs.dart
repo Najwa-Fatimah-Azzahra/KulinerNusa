@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_header.dart';
 import '../../data/admin_service.dart';
 import '../screens/admin_reports_screen.dart';
 import '../screens/admin_users_screen.dart';
@@ -140,11 +142,15 @@ void openAdminSubPage({
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => Scaffold(
-        appBar: AppBar(
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-          actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'Segarkan Data', onPressed: onRefresh)],
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            AppHeader.back(title: title, centerTitle: true, onRefresh: onRefresh),
+            Expanded(
+              child: ValueListenableBuilder<int>(valueListenable: version, builder: (_, __, ___) => bodyBuilder()),
+            ),
+          ],
         ),
-        body: ValueListenableBuilder<int>(valueListenable: version, builder: (_, __, ___) => bodyBuilder()),
       ),
     ),
   );

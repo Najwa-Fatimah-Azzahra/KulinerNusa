@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_text_field.dart';
 
 class ImportSearchForm extends StatelessWidget {
   final String selectedCity;
@@ -22,9 +26,9 @@ class ImportSearchForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,8 +41,7 @@ class ImportSearchForm extends StatelessWidget {
                   initialValue: selectedCity,
                   decoration: const InputDecoration(
                     labelText: 'Kota Target',
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                   ),
                   items: cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
                   onChanged: (val) {
@@ -49,26 +52,21 @@ class ImportSearchForm extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 flex: 3,
-                child: TextField(
+                child: AppTextField(
                   controller: keywordController,
-                  decoration: const InputDecoration(
-                    labelText: 'Kata Kunci Kuliner',
-                    hintText: 'misal: nasi krawu, rawon',
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  ),
+                  labelText: 'Kata Kunci Kuliner',
+                  hintText: 'misal: nasi krawu, rawon',
                   onSubmitted: (_) => onSearch(),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: loadingPreview ? null : onSearch,
-            icon: loadingPreview
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.search),
-            label: Text(loadingPreview ? 'Mencari ke Google Places...' : 'Cari & Pratinjau Tempat'),
+          AccentButton(
+            label: loadingPreview ? 'Mencari ke Google Places...' : 'Cari & Pratinjau Tempat',
+            icon: Icons.search,
+            isLoading: loadingPreview,
+            onPressed: onSearch,
           ),
         ],
       ),
@@ -91,50 +89,43 @@ class ImportSourceBanners extends StatelessWidget {
     return Column(
       children: [
         if (isOsmMode)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5EE),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF2E6B4D).withValues(alpha: 0.3)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.public, size: 16, color: Color(0xFF2E6B4D)),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Terhubung otomatis ke OpenStreetMap (Gratis) — menampilkan tempat makan asli di area target.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF2E6B4D), fontWeight: FontWeight.w500),
-                  ),
-                ),
-              ],
-            ),
+          const _InfoBanner(
+            icon: Icons.public,
+            text: 'Terhubung otomatis ke OpenStreetMap (Gratis) — menampilkan tempat makan asli di area target.',
           ),
         if (isDemoMode)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.blue.shade200),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.lightbulb_outline, size: 16, color: Colors.blue.shade800),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Mode Simulasi: Data Google Places disimulasikan agar dapat diuji tanpa API Key berbayar.',
-                    style: TextStyle(fontSize: 11, color: Colors.blue.shade900),
-                  ),
-                ),
-              ],
-            ),
+          const _InfoBanner(
+            icon: Icons.lightbulb_outline,
+            text: 'Mode Simulasi: Data Google Places disimulasikan agar dapat diuji tanpa API Key berbayar.',
           ),
       ],
+    );
+  }
+}
+
+class _InfoBanner extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _InfoBanner({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: AppColors.brown),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.brownDark, fontWeight: FontWeight.w600))),
+        ],
+      ),
     );
   }
 }
@@ -159,90 +150,72 @@ class ImportPreviewItemCard extends StatelessWidget {
     final rating = item['googleRating'];
     final suggestedTags = (item['suggestedTags'] as List<dynamic>? ?? []).cast<String>();
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: isDup ? Colors.red.shade200 : (isSelected ? Colors.indigo.shade300 : Colors.grey.shade300),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDup ? AppColors.creamSoft : AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDup ? AppColors.danger.withValues(alpha: 0.4) : (isSelected ? AppColors.brown : AppColors.border),
           width: isSelected ? 1.5 : 1,
         ),
       ),
-      color: isDup ? Colors.grey.shade50 : (isSelected ? Colors.indigo.shade50.withValues(alpha: 0.3) : Colors.white),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Checkbox(value: isSelected, onChanged: isDup ? null : onChanged),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: isDup ? Colors.grey.shade700 : Colors.black87,
-                          ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Checkbox(
+            value: isSelected,
+            activeColor: AppColors.brown,
+            onChanged: isDup ? null : onChanged,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: isDup ? AppColors.muted : AppColors.ink,
                         ),
                       ),
-                      if (isDup)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(6)),
-                          child: const Text('Duplikat', style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
-                        ),
+                    ),
+                    if (isDup) const TagPill(label: 'Duplikat', variant: TagPillVariant.outlined),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(address, style: const TextStyle(fontSize: 12, color: AppColors.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (rating != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star_rounded, size: 14, color: AppColors.yellow),
+                          const SizedBox(width: 2),
+                          Text('$rating', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                        ],
+                      ),
+                    if (suggestedTags.isNotEmpty) ...[
+                      const Text('Usulan:', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                      ...suggestedTags.map((tag) => TagPill(label: tag, variant: TagPillVariant.cream)),
                     ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    address,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      if (rating != null) ...[
-                        const Icon(Icons.star, size: 13, color: Colors.amber),
-                        const SizedBox(width: 2),
-                        Text('$rating', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        const SizedBox(width: 10),
-                      ],
-                      if (suggestedTags.isNotEmpty) ...[
-                        const Text('Usulan: ', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                        Wrap(
-                          spacing: 4,
-                          children: suggestedTags
-                              .map(
-                                (tag) => Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: Colors.teal.shade50,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: Colors.teal.shade200),
-                                  ),
-                                  child: Text(tag, style: TextStyle(fontSize: 9, color: Colors.teal.shade800)),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

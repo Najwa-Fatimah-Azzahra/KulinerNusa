@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
 
 class AdminReportsBody extends StatelessWidget {
   final List<Map<String, dynamic>> reports;
@@ -15,23 +18,24 @@ class AdminReportsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reports.isEmpty) {
-      return Center(
+      return const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.verified_user_outlined, size: 64, color: Colors.green.shade400),
-            const SizedBox(height: 12),
-            const Text('Tidak Ada Laporan Aktif', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('Semua laporan pengguna sudah diselesaikan.', style: TextStyle(color: Colors.grey)),
+            Icon(Icons.verified_user_outlined, size: 56, color: AppColors.brown),
+            SizedBox(height: 12),
+            Text('Tidak Ada Laporan Aktif', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+            SizedBox(height: 4),
+            Text('Semua laporan pengguna sudah diselesaikan.', style: TextStyle(color: AppColors.muted)),
           ],
         ),
       );
     }
 
-    return ListView.builder(
+    return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: reports.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, idx) {
         final r = reports[idx];
         final targetType = r['targetType'] as String? ?? 'REVIEW';
@@ -41,7 +45,6 @@ class AdminReportsBody extends StatelessWidget {
         final place = r['place'] as Map<String, dynamic>?;
 
         return Card(
-          margin: const EdgeInsets.only(bottom: 12),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -49,49 +52,54 @@ class AdminReportsBody extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Chip(
-                      label: Text(targetType, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
-                      backgroundColor: Colors.deepOrange,
-                      padding: EdgeInsets.zero,
-                    ),
+                    TagPill(label: targetType, variant: TagPillVariant.orange),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Pelapor: ${reporter?['name'] ?? 'Pengguna'}',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text('Alasan Laporan: "$reason"', style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                Text(
+                  'Alasan Laporan: "$reason"',
+                  style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink, fontSize: 14),
+                ),
                 if (review != null) ...[
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-                    child: Text('Isi Ulasan: "${review['comment'] ?? '-'}" (${review['rating']} ⭐)'),
+                    decoration: BoxDecoration(color: AppColors.creamSoft, borderRadius: BorderRadius.circular(10)),
+                    child: Text(
+                      'Isi Ulasan: "${review['comment'] ?? '-'}" (${review['rating']} ★)',
+                      style: const TextStyle(color: AppColors.ink, fontSize: 12),
+                    ),
                   ),
                 ],
                 if (place != null) ...[
                   const SizedBox(height: 6),
-                  Text('Tempat Terkait: ${place['name']} (${place['city']})'),
+                  Text('Tempat Terkait: ${place['name']} (${place['city']})', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ],
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (targetType == 'REVIEW' && review != null && review['status'] == 'VISIBLE')
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.visibility_off, size: 16),
-                        label: const Text('Sembunyikan Ulasan'),
+                    if (targetType == 'REVIEW' && review != null && review['status'] == 'VISIBLE') ...[
+                      OutlineButton(
+                        label: 'Sembunyikan Ulasan',
+                        icon: Icons.visibility_off,
+                        fullWidth: false,
                         onPressed: () => onHideReviewAndResolve(review['id'], r['id']),
                       ),
-                    const SizedBox(width: 8),
-                    FilledButton(
+                      const SizedBox(width: 8),
+                    ],
+                    AccentButton(
+                      label: 'Tandai Selesai',
+                      fullWidth: false,
                       onPressed: () => onResolveReport(r['id']),
-                      child: const Text('Tandai Selesai'),
                     ),
                   ],
                 ),

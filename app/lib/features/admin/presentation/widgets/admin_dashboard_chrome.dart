@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_feedback_widgets.dart';
 
 class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -21,42 +24,94 @@ class AdminDashboardAppBar extends StatelessWidget implements PreferredSizeWidge
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(76);
+  Size get preferredSize => const Size.fromHeight(84);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Color(0xFFC84825), Color(0xFF963218)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(
+          colors: [AppColors.brownDark, AppColors.brownHeader],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
           child: Row(
             children: [
-              if (Navigator.of(context).canPop())
-                IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.of(context).pop()),
-              const SizedBox(width: 4),
+              if (Navigator.of(context).canPop()) ...[
+                Material(
+                  color: AppColors.surface,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.arrow_back, color: AppColors.ink, size: 20),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ] else
+                const SizedBox(width: 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 19), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      title,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     if (subtitle.isNotEmpty)
-                      Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(color: AppColors.cream, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.people_outline, color: Colors.white), tooltip: 'Kelola Pengguna', onPressed: onOpenUsers),
               IconButton(
-                icon: Badge(isLabelVisible: reportsCount > 0, label: Text('$reportsCount'), child: const Icon(Icons.shield_outlined, color: Colors.white)),
+                icon: const Icon(Icons.people_outline, color: AppColors.cream),
+                tooltip: 'Kelola Pengguna',
+                onPressed: onOpenUsers,
+              ),
+              IconButton(
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.shield_outlined, color: AppColors.cream),
+                    if (reportsCount > 0)
+                      Positioned(
+                        right: -6,
+                        top: -6,
+                        child: CountBadge(count: reportsCount),
+                      ),
+                  ],
+                ),
                 tooltip: 'Moderasi Laporan',
                 onPressed: onOpenReports,
               ),
-              IconButton(icon: const Icon(Icons.cloud_download_outlined, color: Colors.white), tooltip: 'Import Tempat', onPressed: onOpenImport),
-              IconButton(icon: const Icon(Icons.refresh, color: Colors.white), tooltip: 'Segarkan Data', onPressed: onRefresh),
+              IconButton(
+                icon: const Icon(Icons.cloud_download_outlined, color: AppColors.cream),
+                tooltip: 'Import Tempat',
+                onPressed: onOpenImport,
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh, color: AppColors.cream),
+                tooltip: 'Segarkan Data',
+                onPressed: onRefresh,
+              ),
             ],
           ),
         ),
@@ -81,22 +136,14 @@ class AdminDashboardNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: currentIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: [
-        const NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Statistik'),
-        NavigationDestination(
-          icon: Badge(isLabelVisible: pendingCount > 0, label: Text('$pendingCount'), child: const Icon(Icons.verified_outlined)),
-          selectedIcon: const Icon(Icons.verified),
-          label: 'Verifikasi',
-        ),
-        NavigationDestination(
-          icon: Badge(isLabelVisible: untaggedCount > 0, label: Text('$untaggedCount'), child: const Icon(Icons.label_outline)),
-          selectedIcon: const Icon(Icons.label),
-          label: 'Atribut',
-        ),
-        const NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Pengaturan'),
+    return AppBottomNav(
+      currentIndex: currentIndex,
+      onTap: onDestinationSelected,
+      items: [
+        const AppBottomNavItem(label: 'Statistik'),
+        AppBottomNavItem(label: 'Verifikasi', badgeCount: pendingCount),
+        AppBottomNavItem(label: 'Atribut', badgeCount: untaggedCount),
+        const AppBottomNavItem(label: 'Pengaturan'),
       ],
     );
   }

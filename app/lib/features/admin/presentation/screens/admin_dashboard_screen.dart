@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../data/admin_service.dart';
 import '../tabs/admin_attributes_tab.dart';
@@ -112,11 +113,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         1 => 'Verifikasi tempat',
         2 => 'Lengkapi atribut',
         3 => 'Bobot skor rekomendasi',
-        _ => 'Dashboard Admin',
+        _ => 'Halo, ${ref.read(authControllerProvider).user?.name ?? 'Administrator'}',
       };
 
   String get _currentSubtitle => switch (_currentIndex) {
-        0 => 'Halo, Administrator',
+        0 => 'Dashboard Admin',
         1 => '${_pendingPlaces.length} menunggu',
         2 => _untaggedPlaces.isEmpty ? '0 tempat' : '$_taggedCount dari $_totalPlacesCount selesai',
         3 => 'Total harus 100%',
@@ -214,7 +215,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF6F1),
+      backgroundColor: AppColors.background,
       appBar: AdminDashboardAppBar(
         title: _currentTitle,
         subtitle: _currentSubtitle,

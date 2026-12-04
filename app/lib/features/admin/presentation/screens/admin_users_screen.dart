@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_text_field.dart';
 
 class AdminUsersBody extends StatelessWidget {
   final List<Map<String, dynamic>> users;
@@ -19,26 +23,20 @@ class AdminUsersBody extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Cari nama atau email pengguna...',
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              filled: true,
-              fillColor: Colors.grey.shade100,
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: AppTextField(
+            hintText: 'Cari nama atau email pengguna...',
+            prefixIcon: Icons.search,
             onChanged: onSearchChanged,
           ),
         ),
         Expanded(
           child: users.isEmpty
-              ? const Center(child: Text('Tidak ada pengguna ditemukan.', style: TextStyle(color: Colors.grey)))
+              ? const Center(child: Text('Tidak ada pengguna ditemukan.', style: TextStyle(color: AppColors.muted)))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: users.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, idx) {
                     final u = users[idx];
                     final userId = u['id'] as String;
@@ -48,99 +46,67 @@ class AdminUsersBody extends StatelessWidget {
                     final isAdmin = role == 'ADMIN';
                     final isSelf = userId == currentUserId;
 
-                    return Card(
-                      elevation: 0.5,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: isAdmin ? Colors.green.shade300 : Colors.grey.shade200,
-                          width: isAdmin ? 1.5 : 1,
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isSelf ? AppColors.orange : AppColors.border,
+                          width: isSelf ? 1.5 : 1,
                         ),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: isAdmin ? Colors.green.shade100 : Colors.blue.shade100,
-                              child: Text(
-                                name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isAdmin ? Colors.green.shade900 : Colors.blue.shade900,
-                                ),
-                              ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.cream,
+                            child: Text(
+                              name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          name,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        name,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      if (isSelf) ...[
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                          decoration: BoxDecoration(
-                                            color: Colors.blue.shade50,
-                                            borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: Colors.blue.shade200),
-                                          ),
-                                          child: const Text('Anda', style: TextStyle(fontSize: 10, color: Colors.blue)),
-                                        ),
-                                      ],
+                                    ),
+                                    if (isSelf) ...[
+                                      const SizedBox(width: 6),
+                                      const TagPill(label: 'Anda', variant: TagPillVariant.cream),
                                     ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(email, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-                                ],
-                              ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(email, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            if (isSelf)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade100,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  'ADMIN',
-                                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 11),
-                                ),
-                              )
-                            else if (!isAdmin)
-                              FilledButton.tonalIcon(
-                                icon: const Icon(Icons.arrow_upward, size: 14),
-                                label: const Text('Jadikan Admin', style: TextStyle(fontSize: 12)),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
-                              )
-                            else
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.arrow_downward, size: 14, color: Colors.orange),
-                                label: const Text('Cabut Admin', style: TextStyle(fontSize: 12, color: Colors.orange)),
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  visualDensity: VisualDensity.compact,
-                                  side: const BorderSide(color: Colors.orange),
-                                ),
-                                onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
-                              ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (isSelf)
+                            const TagPill(label: 'ADMIN', variant: TagPillVariant.cream)
+                          else if (!isAdmin)
+                            AccentButton(
+                              label: '↑ Jadikan Admin',
+                              fullWidth: false,
+                              onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
+                            )
+                          else
+                            OutlineButton(
+                              label: '↓ Cabut Admin',
+                              fullWidth: false,
+                              onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
+                            ),
+                        ],
                       ),
                     );
                   },

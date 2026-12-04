@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
 import '../widgets/admin_cards.dart';
 
 class AdminStatsTab extends StatelessWidget {
@@ -35,8 +38,9 @@ class AdminStatsTab extends StatelessWidget {
               value: '${stats['totalUsers'] ?? 0}',
               sublabel: 'Akun terdaftar',
               icon: Icons.people_outline,
-              accent: const Color(0xFF1D5FB8),
-              gradientColors: const [Color(0xFFEAF3FE), Color(0xFFF6FAFF)],
+              bgColor: AppColors.surface,
+              fgColor: AppColors.ink,
+              subColor: AppColors.muted,
               onTap: onOpenUsers,
             ),
             const SizedBox(width: 12),
@@ -45,8 +49,9 @@ class AdminStatsTab extends StatelessWidget {
               value: '${stats['totalPlaces'] ?? 0}',
               sublabel: 'Kuliner terdata',
               icon: Icons.location_on_outlined,
-              accent: const Color(0xFF2E6B4D),
-              gradientColors: const [Color(0xFFE8F5EE), Color(0xFFF5FBF7)],
+              bgColor: AppColors.orange,
+              fgColor: AppColors.brownDark,
+              subColor: AppColors.brownDark,
               onTap: () => onSwitchTab(2),
             ),
           ],
@@ -59,8 +64,9 @@ class AdminStatsTab extends StatelessWidget {
               value: '${stats['totalReviews'] ?? 0}',
               sublabel: '$reportsCount dilaporkan',
               icon: Icons.chat_bubble_outline,
-              accent: const Color(0xFF6B3FA0),
-              gradientColors: const [Color(0xFFF3EEFA), Color(0xFFFAF8FD)],
+              bgColor: AppColors.cream,
+              fgColor: AppColors.ink,
+              subColor: AppColors.muted,
               onTap: onOpenReports,
             ),
             const SizedBox(width: 12),
@@ -69,8 +75,9 @@ class AdminStatsTab extends StatelessWidget {
               value: '${stats['pendingPlaces'] ?? pendingCount}',
               sublabel: 'Perlu verifikasi',
               icon: Icons.access_time,
-              accent: const Color(0xFFC84825),
-              gradientColors: const [Color(0xFFFDF0E9), Color(0xFFFFF8F4)],
+              bgColor: AppColors.yellow,
+              fgColor: AppColors.brownDark,
+              subColor: AppColors.brownDark,
               onTap: () => onSwitchTab(1),
             ),
           ],
@@ -82,57 +89,37 @@ class AdminStatsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Perlu perhatian', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522))),
+              const Text('Perlu perhatian', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink)),
               const SizedBox(height: 12),
               AdminAttentionRow(
                 icon: Icons.access_time,
-                iconBg: const Color(0xFFFDF0E9),
-                iconColor: const Color(0xFFC84825),
+                iconBg: AppColors.cream,
+                iconColor: AppColors.brown,
                 title: 'Menunggu verifikasi',
                 subtitle: 'Tempat baru dari pengguna dan import',
-                count: pendingCount,
-                badgeColor: const Color(0xFFC84825),
+                trailing: TagPill(label: '$pendingCount', variant: TagPillVariant.yellow),
                 onTap: () => onSwitchTab(1),
               ),
-              const Divider(height: 18, color: Color(0xFFF2ECE4)),
+              const Divider(height: 18, color: AppColors.border),
               AdminAttentionRow(
                 icon: Icons.local_offer_outlined,
-                iconBg: const Color(0xFFF3EEFA),
-                iconColor: const Color(0xFF6B3FA0),
+                iconBg: AppColors.creamSoft,
+                iconColor: AppColors.brown,
                 title: 'Atribut belum lengkap',
                 subtitle: 'Berkuah, pedas, waktu cocok',
-                count: untaggedCount,
-                badgeColor: const Color(0xFF6B3FA0),
+                trailing: CountBadge(count: untaggedCount),
                 onTap: () => onSwitchTab(2),
               ),
-              const Divider(height: 18, color: Color(0xFFF2ECE4)),
+              const Divider(height: 18, color: AppColors.border),
               AdminAttentionRow(
                 icon: Icons.flag_outlined,
-                iconBg: const Color(0xFFFCECEC),
-                iconColor: const Color(0xFFB92B27),
+                iconBg: AppColors.cream,
+                iconColor: AppColors.danger,
                 title: 'Laporan ulasan',
                 subtitle: 'Perlu dimoderasi',
-                count: reportsCount,
-                badgeColor: const Color(0xFFB92B27),
+                trailing: TagPill(label: '$reportsCount', variant: TagPillVariant.cream),
                 onTap: onOpenReports,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: adminElevatedCardDecoration(),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Terpopuler minggu ini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522))),
-              SizedBox(height: 14),
-              AdminPopularRow(rank: 1, name: 'Rawon Setan', city: 'Surabaya', count: 214, progress: 0.88, color: Color(0xFFC84825)),
-              SizedBox(height: 14),
-              AdminPopularRow(rank: 2, name: 'Lontong Balap Rajawali', city: 'Surabaya', count: 187, progress: 0.74, color: Color(0xFF1D5FB8)),
-              SizedBox(height: 14),
-              AdminPopularRow(rank: 3, name: 'Nasi Krawu Buk Marjani', city: 'Gresik', count: 152, progress: 0.60, color: Color(0xFF2E6B4D)),
             ],
           ),
         ),
@@ -143,49 +130,51 @@ class AdminStatsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Aksi Cepat', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522))),
+              const Text('Aksi Cepat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink)),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFC84825),
-                    minimumSize: const Size.fromHeight(46),
+                    backgroundColor: AppColors.orange,
+                    foregroundColor: AppColors.brownDark,
+                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: onOpenImport,
-                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                  label: const Text('Import Tempat (OpenStreetMap / Google)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.cloud_download_outlined, size: 18, color: AppColors.brownDark),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Import Tempat (OpenStreetMap / Google)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.brownDark),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2E6B4D),
-                        side: const BorderSide(color: Color(0xFF2E6B4D)),
-                        minimumSize: const Size.fromHeight(42),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
+                    child: OutlineButton(
+                      label: 'Kelola Pengguna',
+                      icon: Icons.people_outline,
                       onPressed: onOpenUsers,
-                      icon: const Icon(Icons.people_outline, size: 16),
-                      label: const Text('Kelola Pengguna', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF6B3FA0),
-                        side: const BorderSide(color: Color(0xFF6B3FA0)),
-                        minimumSize: const Size.fromHeight(42),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
+                    child: OutlineButton(
+                      label: 'Moderasi Ulasan',
+                      icon: Icons.shield_outlined,
                       onPressed: onOpenReports,
-                      icon: const Icon(Icons.shield_outlined, size: 16),
-                      label: const Text('Moderasi Ulasan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ],
