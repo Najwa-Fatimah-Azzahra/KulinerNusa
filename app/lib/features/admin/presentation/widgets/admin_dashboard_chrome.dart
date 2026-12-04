@@ -140,10 +140,10 @@ class AdminDashboardNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onDestinationSelected,
       items: [
-        const AppBottomNavItem(label: 'Statistik'),
-        AppBottomNavItem(label: 'Verifikasi', badgeCount: pendingCount),
-        AppBottomNavItem(label: 'Atribut', badgeCount: untaggedCount),
-        const AppBottomNavItem(label: 'Pengaturan'),
+        const AppBottomNavItem(label: 'Statistik', icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard),
+        AppBottomNavItem(label: 'Verifikasi', icon: Icons.verified_outlined, activeIcon: Icons.verified, badgeCount: pendingCount),
+        AppBottomNavItem(label: 'Atribut', icon: Icons.local_offer_outlined, activeIcon: Icons.local_offer, badgeCount: untaggedCount),
+        const AppBottomNavItem(label: 'Pengaturan', icon: Icons.tune_outlined, activeIcon: Icons.tune),
       ],
     );
   }

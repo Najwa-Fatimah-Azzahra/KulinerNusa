@@ -56,9 +56,16 @@ class TasteBar extends StatelessWidget {
 
 class AppBottomNavItem {
   final String label;
+  final IconData? icon;
+  final IconData? activeIcon;
   final int badgeCount;
 
-  const AppBottomNavItem({required this.label, this.badgeCount = 0});
+  const AppBottomNavItem({
+    required this.label,
+    this.icon,
+    this.activeIcon,
+    this.badgeCount = 0,
+  });
 }
 
 class AppBottomNav extends StatelessWidget {
@@ -83,43 +90,57 @@ class AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: Row(
             children: List.generate(items.length, (i) {
               final item = items[i];
               final selected = i == currentIndex;
+              final iconData = selected ? (item.activeIcon ?? item.icon) : item.icon;
+              const activeColor = AppColors.orangeText;
+              final fgColor = selected ? activeColor : AppColors.muted;
+
               return Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(14),
                   onTap: () => onTap(i),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.cream : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.label,
-                            style: TextStyle(
-                              color: selected ? AppColors.brown : AppColors.muted,
-                              fontSize: 12,
-                              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: selected ? AppColors.cream : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: iconData != null
+                                  ? Icon(iconData, size: 22, color: fgColor)
+                                  : const SizedBox(height: 22),
                             ),
-                            maxLines: 1,
-                          ),
-                          if (item.badgeCount > 0) ...[
-                            const SizedBox(width: 4),
-                            CountBadge(count: item.badgeCount),
+                            if (item.badgeCount > 0)
+                              Positioned(
+                                right: 2,
+                                top: -4,
+                                child: CountBadge(count: item.badgeCount),
+                              ),
                           ],
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.label,
+                          style: TextStyle(
+                            color: fgColor,
+                            fontSize: 11,
+                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
                   ),
                 ),

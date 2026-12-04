@@ -179,10 +179,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       bottomNavigationBar: AppBottomNav(
         currentIndex: 1,
         items: const [
-          AppBottomNavItem(label: 'Beranda'),
-          AppBottomNavItem(label: 'Jelajah'),
-          AppBottomNavItem(label: 'Makan Apa'),
-          AppBottomNavItem(label: 'Profil'),
+          AppBottomNavItem(label: 'Beranda', icon: Icons.home_outlined, activeIcon: Icons.home),
+          AppBottomNavItem(label: 'Jelajah', icon: Icons.map_outlined, activeIcon: Icons.map),
+          AppBottomNavItem(label: 'Makan Apa', icon: Icons.restaurant_outlined, activeIcon: Icons.restaurant),
+          AppBottomNavItem(label: 'Profil', icon: Icons.person_outline, activeIcon: Icons.person),
         ],
         onTap: (idx) {
           switch (idx) {
