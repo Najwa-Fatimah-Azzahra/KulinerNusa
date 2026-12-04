@@ -18,7 +18,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   TimeOfDay _breakfastTime = const TimeOfDay(hour: 7, minute: 0);
   TimeOfDay _lunchTime = const TimeOfDay(hour: 12, minute: 0);
   TimeOfDay _dinnerTime = const TimeOfDay(hour: 19, minute: 0);
-  String? _lastRecommendation;
   bool _loading = true;
 
   @override
@@ -67,7 +66,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    final lastRec = await _service.getLastRecommendation();
     setState(() {
       _enabled = prefs.getBool('notif_enabled') ?? true;
       _breakfastTime = TimeOfDay(
@@ -82,7 +80,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         hour: prefs.getInt('notif_dinner_hour') ?? 19,
         minute: prefs.getInt('notif_dinner_minute') ?? 0,
       );
-      _lastRecommendation = lastRec;
       _loading = false;
     });
   }
@@ -136,11 +133,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _testInstant() async {
     await _service.requestPermission();
+    final msg = await _service.buildContextualMessage(hour: DateTime.now().hour);
     await _service.showInstantNotification(
-      title: 'Uji Notifikasi KulinerNusa! 🍲',
-      body: _lastRecommendation != null
-          ? 'Halo! Waktunya makan. Terakhir kamu melihat rekomendasi $_lastRecommendation.'
-          : 'Halo! Waktunya makan. Buka KulinerNusa untuk melihat rekomendasi kuliner lezat hari ini!',
+      title: msg.title,
+      body: msg.body,
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

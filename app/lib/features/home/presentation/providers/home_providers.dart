@@ -56,12 +56,14 @@ final homeContextProvider = FutureProvider.autoDispose<ContextModel>((ref) async
   }
 
   final svc = ref.read(recommendationServiceProvider);
-  return svc.fetchContext(
+  final ctx = await svc.fetchContext(
     lat: lat,
     lng: lng,
     demoCondition: demoCondition,
     demoHour: demoHour,
   );
+  NotificationService.instance.saveWeatherCondition(ctx.weather.condition);
+  return ctx;
 });
 
 final homeRecommendationsProvider =
@@ -94,7 +96,14 @@ final homeRecommendationsProvider =
     demoHour: demoHour,
   );
   if (recs.isNotEmpty) {
-    NotificationService.instance.saveLastRecommendation(recs.first.place.name, recs.first.place.city);
+    final first = recs.first.place;
+    NotificationService.instance.saveLastRecommendation(
+      first.name,
+      first.city,
+      distanceText: first.distanceFormatted.isNotEmpty ? first.distanceFormatted : null,
+      priceMin: first.priceMin > 0 ? first.priceMin : null,
+      weatherCondition: demoCondition,
+    );
   }
   return recs;
 });

@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'notification_templates.dart';
 
 class NotificationService {
   NotificationService._();
@@ -100,13 +101,61 @@ class NotificationService {
     }
   }
 
-  /// Simpan nama rekomendasi kuliner terakhir yang dibuka pengguna
-  Future<void> saveLastRecommendation(String placeName, String city) async {
+  /// Simpan nama, jarak, harga, dan kondisi cuaca rekomendasi terakhir
+  Future<void> saveLastRecommendation(
+    String placeName,
+    String city, {
+    String? distanceText,
+    int? priceMin,
+    String? weatherCondition,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('last_rec_place', placeName);
       await prefs.setString('last_rec_city', city);
+      if (distanceText != null && distanceText.isNotEmpty) {
+        await prefs.setString('last_rec_distance', distanceText);
+      }
+      if (priceMin != null && priceMin > 0) {
+        await prefs.setInt('last_rec_price', priceMin);
+      }
+      if (weatherCondition != null && weatherCondition.isNotEmpty) {
+        await prefs.setString('last_weather_condition', weatherCondition);
+      }
     } catch (_) {}
+  }
+
+  /// Simpan kondisi cuaca terakhir dari context Home
+  Future<void> saveWeatherCondition(String condition) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('last_weather_condition', condition);
+    } catch (_) {}
+  }
+
+  /// Pilih template notifikasi acak sesuai konteks (waktu makan, cuaca, budget)
+  Future<NotificationTemplate> buildContextualMessage({
+    required int hour,
+    NotificationContext? fallbackMeal,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final placeName = prefs.getString('last_rec_place');
+    final distance = prefs.getString('last_rec_distance');
+    final priceMin = prefs.getInt('last_rec_price');
+    final weather = prefs.getString('last_weather_condition');
+
+    final ctx = NotificationTemplatePicker.resolveContext(
+      hour: hour,
+      weatherCondition: weather,
+      priceMin: priceMin,
+      fallbackMeal: fallbackMeal,
+    );
+    return NotificationTemplatePicker.pick(
+      context: ctx,
+      placeName: placeName,
+      distance: distance,
+      price: priceMin,
+    );
   }
 
   Future<String?> getLastRecommendation() async {
@@ -176,11 +225,12 @@ class NotificationService {
     _notifyListeners(title, body);
   }
 
-  /// Jadwalkan notifikasi uji coba 5 detik ke depan
+  /// Jadwalkan notifikasi uji coba (default 5 detik, atau bisa 60 detik / 1 menit)
   Future<void> scheduleTestNotification({int seconds = 5}) async {
     await init();
-    const title = 'Waktunya Menikmati Kuliner! 🍲';
-    const body = 'Sudah siap makan? Buka KulinerNusa untuk melihat rekomendasi terdekat yang pas dengan cuaca hari ini!';
+    final msg = await buildContextualMessage(hour: DateTime.now().hour);
+    final title = msg.title;
+    final body = msg.body;
 
     try {
       final scheduledDate = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
@@ -220,25 +270,26 @@ class NotificationService {
     final dHour = prefs.getInt('notif_dinner_hour') ?? 19;
     final dMin = prefs.getInt('notif_dinner_minute') ?? 0;
 
-    final lastPlace = await getLastRecommendation();
-
     // 1. Sarapan
-    final bBody = lastPlace != null
-        ? 'Awali harimu dengan sarapan lezat! Rekomendasi sebelumnya: $lastPlace.'
-        : 'Awali pagimu dengan sarapan hangat! Cek soto dan lontong kupang terdekat yuk.';
-    await _scheduleDaily(id: idBreakfast, hour: bHour, minute: bMin, title: 'Selamat Pagi! Waktunya Sarapan ☕', body: bBody);
+    final bMsg = await buildContextualMessage(
+      hour: bHour,
+      fallbackMeal: NotificationContext.breakfast,
+    );
+    await _scheduleDaily(id: idBreakfast, hour: bHour, minute: bMin, title: bMsg.title, body: bMsg.body);
 
     // 2. Makan Siang
-    final lBody = lastPlace != null
-        ? 'Istirahat siang paling nikmat makan kuliner khas. Mau coba lagi $lastPlace?'
-        : 'Waktunya istirahat siang! Cek rekomendasi rawon, nasi bebek, atau es segar terdekat.';
-    await _scheduleDaily(id: idLunch, hour: lHour, minute: lMin, title: 'Waktunya Makan Siang! 🍛', body: lBody);
+    final lMsg = await buildContextualMessage(
+      hour: lHour,
+      fallbackMeal: NotificationContext.lunch,
+    );
+    await _scheduleDaily(id: idLunch, hour: lHour, minute: lMin, title: lMsg.title, body: lMsg.body);
 
-    // 3. Makan Malam
-    final dBody = lastPlace != null
-        ? 'Santai sore dan malam ini, bagaimana kalau mampir ke $lastPlace?'
-        : 'Waktunya makan malam santai! Temukan kuliner malam Surabaya, Sidoarjo, dan Gresik.';
-    await _scheduleDaily(id: idDinner, hour: dHour, minute: dMin, title: 'Makan Malam Menantimu 🌙', body: dBody);
+    // 3. Sore / Makan Malam
+    final dMsg = await buildContextualMessage(
+      hour: dHour,
+      fallbackMeal: dHour < 18 ? NotificationContext.snack : NotificationContext.dinner,
+    );
+    await _scheduleDaily(id: idDinner, hour: dHour, minute: dMin, title: dMsg.title, body: dMsg.body);
   }
 
   /// Helper schedule berulang setiap hari pada jam:menit tertentu
