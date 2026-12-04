@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -119,15 +120,16 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
   Widget build(BuildContext context) {
     final favState = ref.watch(placeFavoriteProvider(widget.place.id));
     final favNotifier = ref.read(placeFavoriteProvider(widget.place.id).notifier);
-    final isAuthenticated = ref.watch(authControllerProvider).isAuthenticated;
+    final isAuthenticated = ref.watch(authControllerProvider.select((s) => s.isAuthenticated));
     final heroHeight = MediaQuery.sizeOf(context).height * 0.28;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          PlaceDetailHeroBanner(
+      body: CustomScrollView(
+        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+        slivers: [
+          SliverToBoxAdapter(
+            child: PlaceDetailHeroBanner(
             place: widget.place,
             height: heroHeight,
             onBack: () => context.canPop() ? context.pop() : context.go('/explore'),
@@ -152,9 +154,11 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
               ),
             ),
           ),
-          Padding(
+          ),
+          SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            child: Column(
+            sliver: SliverToBoxAdapter(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PlaceDetailHeaderSection(
@@ -284,6 +288,7 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
                       children: [
                         ...latestFive.map(
                           (r) => PlaceReviewCard(
+                            key: ValueKey(r.id),
                             review: r,
                             onReport: () => _showReportDialog(
                               title: 'Laporkan Ulasan',
@@ -332,6 +337,7 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
                   },
                 ),
               ],
+            ),
             ),
           ),
         ],

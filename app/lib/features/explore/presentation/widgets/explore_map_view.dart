@@ -7,7 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../place_submission/presentation/screens/submit_place_screen.dart';
 import '../providers/explore_controller.dart';
 
-class ExploreMapView extends StatelessWidget {
+class ExploreMapView extends StatefulWidget {
   final MapController mapController;
   final ExploreState state;
   final ExploreController controller;
@@ -25,20 +25,71 @@ class ExploreMapView extends StatelessWidget {
     this.usePriceMarkers = false,
   });
 
-  List<Marker> _buildMarkers() {
-    return places.map((p) {
-      final isSelected = state.selectedPlace?.id == p.id;
-      if (usePriceMarkers) {
+  @override
+  State<ExploreMapView> createState() => _ExploreMapViewState();
+}
+
+class _ExploreMapViewState extends State<ExploreMapView> {
+  static const int _maxMarkers = 100;
+  List<Marker> _cachedMarkers = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildMarkers();
+  }
+
+  @override
+  void didUpdateWidget(covariant ExploreMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.places, widget.places) ||
+        oldWidget.state.selectedPlace?.id != widget.state.selectedPlace?.id ||
+        oldWidget.usePriceMarkers != widget.usePriceMarkers) {
+      _rebuildMarkers();
+    }
+  }
+
+  void _rebuildMarkers() {
+    LatLngBounds? bounds;
+    try {
+      bounds = widget.mapController.camera.visibleBounds;
+    } catch (_) {
+      bounds = null;
+    }
+
+    Iterable<PlaceModel> visible = widget.places;
+    if (bounds != null) {
+      final b = bounds;
+      final inBounds = widget.places.where(
+        (p) =>
+            p.lat >= b.south &&
+            p.lat <= b.north &&
+            p.lng >= b.west &&
+            p.lng <= b.east,
+      );
+      if (inBounds.isNotEmpty) {
+        visible = inBounds;
+      }
+    }
+
+    final limited = visible.take(_maxMarkers);
+    final selectedId = widget.state.selectedPlace?.id;
+
+    _cachedMarkers = limited.map((p) {
+      final isSelected = selectedId == p.id;
+      if (widget.usePriceMarkers) {
         return Marker(
           point: LatLng(p.lat, p.lng),
           width: 72,
           height: 30,
           child: GestureDetector(
-            onTap: () => controller.selectPlace(p),
+            onTap: () => widget.controller.selectPlace(p),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.yellow : (p.isOpen ? AppColors.brown : AppColors.mapGrey),
+                color: isSelected
+                    ? AppColors.yellow
+                    : (p.isOpen ? AppColors.brown : AppColors.mapGrey),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: Colors.white, width: 1.5),
               ),
@@ -67,7 +118,7 @@ class ExploreMapView extends StatelessWidget {
         width: 34,
         height: 34,
         child: GestureDetector(
-          onTap: () => controller.selectPlace(p),
+          onTap: () => widget.controller.selectPlace(p),
           child: Tooltip(
             message: '${p.name}\n${p.priceRangeFormatted}',
             child: Container(
@@ -85,15 +136,20 @@ class ExploreMapView extends StatelessWidget {
           ),
         ),
       );
-    }).toList();
+    }).toList(growable: false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final places = widget.places;
+    final controller = widget.controller;
+    final usePriceMarkers = widget.usePriceMarkers;
+
     return Stack(
       children: [
         FlutterMap(
-          mapController: mapController,
+          mapController: widget.mapController,
           options: MapOptions(
             initialCenter: LatLng(state.centerLat, state.centerLng),
             initialZoom: 13.0,
@@ -102,13 +158,18 @@ class ExploreMapView extends StatelessWidget {
                 controller.onMapCameraMoved(pos.center.latitude, pos.center.longitude);
               }
             },
+            onMapEvent: (event) {
+              if (event is MapEventMoveEnd || event is MapEventFlingAnimationEnd) {
+                setState(_rebuildMarkers);
+              }
+            },
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.kulinernusa.app',
             ),
-            MarkerLayer(markers: _buildMarkers()),
+            MarkerLayer(markers: _cachedMarkers),
             const RichAttributionWidget(
               attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
             ),
@@ -194,7 +255,7 @@ class ExploreMapView extends StatelessWidget {
                     child: const Text('Ajukan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
                   ),
                   TextButton(
-                    onPressed: onResetFilter,
+                    onPressed: widget.onResetFilter,
                     child: const Text('Reset', style: TextStyle(color: AppColors.yellow, fontWeight: FontWeight.w800, fontSize: 12)),
                   ),
                 ],

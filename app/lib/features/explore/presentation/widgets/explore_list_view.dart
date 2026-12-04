@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/place_model.dart';
@@ -194,12 +195,14 @@ class ExploreListView extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: () => controller.refreshPlaces(),
           child: ListView.separated(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(600),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             itemCount: places.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (ctx, idx) {
               final place = places[idx];
               return AppPlaceListTile(
+                key: ValueKey(place.id),
                 place: place,
                 onTap: () => context.push('/places/${place.id}'),
                 tags: [

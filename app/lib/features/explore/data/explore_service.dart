@@ -11,6 +11,7 @@ class ExploreService {
   double? lat,
   double? lng,
   int maxPages = 5,
+  CancelToken? cancelToken,
 }) async {
   final all = <PlaceModel>[];
   var page = 1;
@@ -22,7 +23,11 @@ class ExploreService {
       'page': page,
       'limit': 20,
     };
-    final res = await _dio.get('/places', queryParameters: params);
+    final res = await _dio.get(
+      '/places',
+      queryParameters: params,
+      cancelToken: cancelToken,
+    );
     final inner = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
     final list = inner['data'] as List<dynamic>;
 

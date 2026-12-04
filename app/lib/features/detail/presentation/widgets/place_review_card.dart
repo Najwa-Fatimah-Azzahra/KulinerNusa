@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../review/domain/review_model.dart';
@@ -85,12 +86,19 @@ class PlaceReviewCard extends StatelessWidget {
                   final photo = review.photos[idx];
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      photo.fullUrl,
+                    child: CachedNetworkImage(
+                      imageUrl: photo.fullUrl,
                       width: 72,
                       height: 72,
+                      memCacheWidth: 216,
+                      memCacheHeight: 216,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      placeholder: (_, __) => Container(
+                        width: 72,
+                        height: 72,
+                        color: AppColors.creamSoft,
+                      ),
+                      errorWidget: (_, __, ___) => Container(
                         width: 72,
                         height: 72,
                         color: AppColors.creamSoft,

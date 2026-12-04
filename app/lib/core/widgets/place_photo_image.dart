@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../config/api_config.dart';
 import '../models/place_model.dart';
@@ -23,23 +24,32 @@ class PlacePhotoImage extends StatelessWidget {
     this.showTypeLabel = false,
   });
 
+  static final Map<String, Uint8List> _decodedUriCache = {};
+
   @override
   Widget build(BuildContext context) {
     final radius = borderRadius ?? BorderRadius.circular(12);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final targetW = (width != null && width!.isFinite)
+        ? (width! * dpr).round().clamp(120, 900)
+        : 800;
+    final targetH = (height != null && height!.isFinite)
+        ? (height! * dpr).round().clamp(120, 900)
+        : null;
 
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(
         width: width,
         height: height,
-        child: _buildContent(),
+        child: _buildContent(targetW, targetH),
       ),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(int cacheW, int? cacheH) {
     if (place.photoUrls.isEmpty) {
-      return _buildPlaceholder();
+      return _buildPlaceholder(cacheW);
     }
 
     final rawUrl = place.photoUrls.first.trim();
@@ -51,21 +61,28 @@ class PlacePhotoImage extends StatelessWidget {
           key: ValueKey('${place.id}_${place.photoVersion ?? rawUrl.length}'),
           width: width,
           height: height,
+          cacheWidth: cacheW,
+          cacheHeight: cacheH,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => _buildPlaceholder(cacheW),
         );
       }
-      return _buildPlaceholder();
+      return _buildPlaceholder(cacheW);
     }
 
     final resolvedUrl = _resolveNetworkUrl(rawUrl);
-    return Image.network(
-      resolvedUrl,
+    return CachedNetworkImage(
+      imageUrl: resolvedUrl,
       key: ValueKey('${place.id}_$resolvedUrl'),
       width: width,
       height: height,
+      memCacheWidth: cacheW,
+      memCacheHeight: cacheH,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => _buildPlaceholder(),
+      fadeInDuration: const Duration(milliseconds: 150),
+      placeholder: (_, __) => Container(color: AppColors.creamSoft),
+      errorWidget: (_, __, ___) => _buildPlaceholder(cacheW),
     );
   }
 
@@ -78,20 +95,31 @@ class PlacePhotoImage extends StatelessWidget {
   }
 
   Uint8List? _decodeDataUri(String uri) {
+    final cacheKey = '${place.id}_${place.photoVersion ?? uri.length}';
+    final cached = _decodedUriCache[cacheKey];
+    if (cached != null) return cached;
+
+    Uint8List? decoded;
     try {
-      final parsed = Uri.parse(uri).data?.contentAsBytes();
-      if (parsed != null) return parsed;
+      decoded = Uri.parse(uri).data?.contentAsBytes();
     } catch (_) {}
-    try {
-      final commaIdx = uri.indexOf(',');
-      final raw = commaIdx != -1 ? uri.substring(commaIdx + 1) : uri;
-      return base64Decode(raw);
-    } catch (_) {
-      return null;
+    if (decoded == null) {
+      try {
+        final commaIdx = uri.indexOf(',');
+        final raw = commaIdx != -1 ? uri.substring(commaIdx + 1) : uri;
+        decoded = base64Decode(raw);
+      } catch (_) {}
     }
+    if (decoded != null) {
+      if (_decodedUriCache.length >= 60) {
+        _decodedUriCache.remove(_decodedUriCache.keys.first);
+      }
+      _decodedUriCache[cacheKey] = decoded;
+    }
+    return decoded;
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(int cacheW) {
     final assetPath = _assetForType(place.type);
 
     return Stack(
@@ -101,6 +129,7 @@ class PlacePhotoImage extends StatelessWidget {
           assetPath,
           width: width,
           height: height,
+          cacheWidth: cacheW,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => _buildGradientFallback(),
         ),
