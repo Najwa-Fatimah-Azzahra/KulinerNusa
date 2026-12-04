@@ -24,7 +24,12 @@ ThemeData lightTheme() {
     onError: Colors.white,
   );
 
-  final baseText = GoogleFonts.plusJakartaSansTextTheme();
+  final fontFamily = GoogleFonts.plusJakartaSans().fontFamily;
+  final baseText = ThemeData.light(useMaterial3: true).textTheme.apply(
+        fontFamily: fontFamily,
+        bodyColor: AppColors.ink,
+        displayColor: AppColors.ink,
+      );
   final textTheme = baseText.copyWith(
     headlineLarge: baseText.headlineLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
     headlineMedium: baseText.headlineMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
@@ -41,6 +46,7 @@ ThemeData lightTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     canvasColor: AppColors.background,
@@ -115,12 +121,12 @@ ThemeData lightTheme() {
       labelStyle: const TextStyle(color: AppColors.muted, fontSize: 14, fontWeight: FontWeight.w600),
       hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
     ),
-    chipTheme: ChipThemeData(
+    chipTheme: const ChipThemeData(
       backgroundColor: AppColors.surface,
       selectedColor: AppColors.brown,
-      side: const BorderSide(color: AppColors.border),
-      shape: const StadiumBorder(),
-      labelStyle: const TextStyle(color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.w600),
+      side: BorderSide(color: AppColors.border),
+      shape: StadiumBorder(),
+      labelStyle: TextStyle(color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.w600),
     ),
     sliderTheme: const SliderThemeData(
       activeTrackColor: AppColors.brown,

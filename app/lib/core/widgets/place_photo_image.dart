@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/place_model.dart';
+import '../theme/app_colors.dart';
 
 class PlacePhotoImage extends StatelessWidget {
   final PlaceModel place;
@@ -128,15 +129,15 @@ class PlacePhotoImage extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: theme.colors,
+          colors: [AppColors.yellow, AppColors.orange, AppColors.brown],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
       child: Center(
-        child: Icon(theme.icon, color: theme.accent, size: resolvedIconSize),
+        child: Icon(theme.icon, color: AppColors.brownDark, size: resolvedIconSize),
       ),
     );
   }
