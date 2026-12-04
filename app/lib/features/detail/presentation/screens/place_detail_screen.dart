@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../review/data/review_service.dart';
 import '../../../review/domain/review_model.dart';
 import '../providers/detail_providers.dart';
@@ -11,6 +13,7 @@ import '../widgets/place_review_card.dart';
 
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   final String placeId;
+
   const PlaceDetailScreen({super.key, required this.placeId});
 
   @override
@@ -55,7 +58,18 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                 },
               ),
             ),
-            body: Center(child: Text('Gagal memuat: ${snap.error}')),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.danger),
+                  const SizedBox(height: 12),
+                  Text('Gagal memuat: ${snap.error}', style: const TextStyle(color: AppColors.muted)),
+                  const SizedBox(height: 12),
+                  PrimaryButton(label: 'Coba Lagi', fullWidth: false, onPressed: _load),
+                ],
+              ),
+            ),
           );
         }
         return _PlaceDetailView(place: snap.data!, onRefresh: _load);
@@ -67,6 +81,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 class _PlaceDetailView extends ConsumerStatefulWidget {
   final PlaceModel place;
   final VoidCallback onRefresh;
+
   const _PlaceDetailView({required this.place, required this.onRefresh});
 
   @override
@@ -84,122 +99,121 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
   }
 
   void _loadReviews() {
-    setState(() {
-      _reviewsFuture = _reviewSvc.getReviews(widget.place.id);
-    });
+    _reviewsFuture = _reviewSvc.getReviews(widget.place.id);
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final favState = ref.watch(placeFavoriteProvider(widget.place.id));
     final favNotifier = ref.read(placeFavoriteProvider(widget.place.id).notifier);
+    final heroHeight = MediaQuery.sizeOf(context).height * 0.28;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/explore');
-            }
-          },
-        ),
-        title: Text(widget.place.name, overflow: TextOverflow.ellipsis),
-        actions: [
-          favState.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.all(12),
-              child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
-            error: (_, __) => const SizedBox.shrink(),
-            data: (isFav) => IconButton(
-              icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-              color: isFav ? Colors.red : null,
-              tooltip: isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit',
-              onPressed: favNotifier.toggle,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.flag_outlined),
-            tooltip: 'Laporkan',
-            onPressed: () => _showReportDialog(
+      backgroundColor: AppColors.background,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          PlaceDetailHeroBanner(
+            place: widget.place,
+            height: heroHeight,
+            onBack: () => context.canPop() ? context.pop() : context.go('/explore'),
+            onReport: () => _showReportDialog(
               title: 'Laporkan Tempat',
               hint: 'Alasan laporan...',
               onSubmit: (reason) => ref.read(detailServiceProvider).reportPlace(widget.place.id, reason),
               successMessage: 'Laporan terkirim, terima kasih',
             ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          PlaceDetailHeaderSection(
-            place: widget.place,
-            onOpenRoute: () => _openRoute(context),
-            onOpenGoFood: () => _openGoFood(context),
-          ),
-          const Divider(height: 36),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Ulasan (${widget.place.ratingCount})',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            favoriteAction: favState.when(
+              loading: () => const SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
               ),
-              FilledButton.tonalIcon(
-                icon: const Icon(Icons.rate_review_outlined, size: 18),
-                label: const Text('Tulis Ulasan'),
-                onPressed: () async {
-                  final result = await context.push<bool>(
-                    '/review/${widget.place.id}',
-                    extra: widget.place.name,
-                  );
-                  if (result == true) {
-                    widget.onRefresh();
-                    _loadReviews();
-                  }
-                },
+              error: (_, __) => const SizedBox.shrink(),
+              data: (isFav) => HeroCircleIconButton(
+                icon: isFav ? Icons.favorite : Icons.favorite_border,
+                iconColor: isFav ? AppColors.danger : AppColors.ink,
+                tooltip: isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit',
+                onTap: favNotifier.toggle,
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          FutureBuilder<List<ReviewModel>>(
-            future: _reviewsFuture,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
-                );
-              }
-              final reviews = snap.data ?? [];
-              if (reviews.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(
-                    child: Text(
-                      'Belum ada ulasan. Jadilah yang pertama mengulas!',
-                      style: TextStyle(color: Colors.grey),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PlaceDetailHeaderSection(
+                  place: widget.place,
+                  onOpenRoute: () => _openRoute(context),
+                  onOpenGoFood: () => _openGoFood(context),
+                ),
+                const Divider(height: 36, color: AppColors.border),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Ulasan (${widget.place.ratingCount})',
+                      style: const TextStyle(color: AppColors.ink, fontSize: 17, fontWeight: FontWeight.w800),
                     ),
-                  ),
-                );
-              }
-              return Column(
-                children: reviews
-                    .map((r) => PlaceReviewCard(
-                          review: r,
-                          onReport: () => _showReportDialog(
-                            title: 'Laporkan Ulasan',
-                            hint: 'Alasan: spam, kata kasar, tidak pantas...',
-                            onSubmit: (reason) => _reviewSvc.reportReview(r.id, reason),
-                            successMessage: 'Laporan ulasan terkirim',
+                    AccentButton(
+                      label: 'Tulis Ulasan',
+                      icon: Icons.rate_review_outlined,
+                      fullWidth: false,
+                      onPressed: () async {
+                        final result = await context.push<bool>(
+                          '/review/${widget.place.id}',
+                          extra: widget.place.name,
+                        );
+                        if (result == true) {
+                          widget.onRefresh();
+                          _loadReviews();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                FutureBuilder<List<ReviewModel>>(
+                  future: _reviewsFuture,
+                  builder: (context, snap) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+                      );
+                    }
+                    final reviews = snap.data ?? [];
+                    if (reviews.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(
+                            'Belum ada ulasan. Jadilah yang pertama mengulas!',
+                            style: TextStyle(color: AppColors.muted),
                           ),
-                        ))
-                    .toList(),
-              );
-            },
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: reviews
+                          .map(
+                            (r) => PlaceReviewCard(
+                              review: r,
+                              onReport: () => _showReportDialog(
+                                title: 'Laporkan Ulasan',
+                                hint: 'Alasan: spam, kata kasar, tidak pantas...',
+                                onSubmit: (reason) => _reviewSvc.reportReview(r.id, reason),
+                                successMessage: 'Laporan ulasan terkirim',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -219,7 +233,7 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
         title: Text(title),
         content: TextField(
           controller: ctrl,
-          decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
+          decoration: InputDecoration(hintText: hint),
           maxLines: 3,
         ),
         actions: [
@@ -235,9 +249,7 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
                 }
               } catch (_) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gagal mengirim laporan')),
-                  );
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal mengirim laporan')));
                 }
               }
             },
@@ -250,14 +262,13 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
 
   Future<void> _openRoute(BuildContext context) async {
     final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=${widget.place.lat},${widget.place.lng}');
+      'https://www.google.com/maps/dir/?api=1&destination=${widget.place.lat},${widget.place.lng}',
+    );
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
       ref.read(detailServiceProvider).logEvent(widget.place.id, 'ROUTE_OPENED');
     } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak dapat membuka aplikasi Maps')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tidak dapat membuka aplikasi Maps')));
     }
   }
 

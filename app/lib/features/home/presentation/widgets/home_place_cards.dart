@@ -1,114 +1,79 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/place_model.dart';
-import '../../../../core/widgets/place_photo_image.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_place_cards.dart';
 import '../../../recommendation/domain/recommendation_model.dart';
 
-class HomeRecommendationCard extends StatelessWidget {
+class HomeFeaturedCard extends StatelessWidget {
   final RecommendationModel item;
 
-  const HomeRecommendationCard({super.key, required this.item});
+  const HomeFeaturedCard({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
     final place = item.place;
-    const greenAccent = Color(0xFF2E6B4D);
-    const greenLight = Color(0xFFE8F5EE);
 
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppPlaceCard(
+        place: place,
         onTap: () => context.push('/places/${place.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  PlacePhotoImage(
-                    place: place,
-                    width: 72,
-                    height: 72,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          place.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            if (place.distanceFormatted.isNotEmpty) ...[
-                              Text(place.distanceFormatted, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                              if (item.travelTimeFormatted.isNotEmpty) ...[
-                                const Text(' • ', style: TextStyle(color: Colors.grey)),
-                                Text(
-                                  item.travelTimeFormatted,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFFC84825), fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                              const Text(' • ', style: TextStyle(color: Colors.grey)),
-                            ],
-                            Text(
-                              place.isOpen ? 'Buka' : 'Tutup',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: place.isOpen ? greenAccent : Colors.grey,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          place.priceRangeFormatted,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (item.explanation.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: greenLight,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: greenAccent.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.eco_outlined, size: 15, color: greenAccent),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          item.explanation,
-                          style: const TextStyle(fontSize: 11, color: greenAccent, fontWeight: FontWeight.w500),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                TagPill(
+                  label: place.isOpen ? 'Buka' : 'Tutup',
+                  variant: place.isOpen ? TagPillVariant.cream : TagPillVariant.outlined,
                 ),
+                if (item.travelTimeFormatted.isNotEmpty)
+                  TagPill(label: item.travelTimeFormatted, variant: TagPillVariant.yellow),
+                if (place.halal) const TagPill(label: 'Halal', variant: TagPillVariant.outlined),
               ],
+            ),
+            if (item.explanation.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                item.explanation,
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
-          ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class HomeRecommendationTile extends StatelessWidget {
+  final RecommendationModel item;
+
+  const HomeRecommendationTile({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final place = item.place;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppPlaceListTile(
+        place: place,
+        onTap: () => context.push('/places/${place.id}'),
+        tags: [
+          TagPill(
+            label: place.isOpen ? 'Buka' : 'Tutup',
+            variant: place.isOpen ? TagPillVariant.cream : TagPillVariant.outlined,
+          ),
+          if (place.distanceFormatted.isNotEmpty)
+            TagPill(label: place.distanceFormatted, variant: TagPillVariant.outlined),
+        ],
       ),
     );
   }
@@ -121,30 +86,26 @@ class HomeNearbyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return SizedBox(
-      width: 160,
+      width: 164,
       child: Card(
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => context.push('/places/${place.id}'),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.place, size: 16, color: scheme.primary),
+                    const Icon(Icons.place_outlined, size: 15, color: AppColors.orangeText),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         place.distanceFormatted.isNotEmpty ? place.distanceFormatted : place.city,
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        style: const TextStyle(fontSize: 11, color: AppColors.muted, fontWeight: FontWeight.w600),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -152,13 +113,13 @@ class HomeNearbyCard extends StatelessWidget {
                 ),
                 Text(
                   place.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.ink),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   place.priceRangeFormatted,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
