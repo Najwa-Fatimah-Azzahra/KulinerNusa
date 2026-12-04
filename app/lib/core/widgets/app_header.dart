@@ -105,7 +105,8 @@ class AppHeader extends StatelessWidget {
   factory AppHeader.home({
     Key? key,
     required String locationText,
-    required String greeting,
+    String? greeting,
+    bool showLogo = true,
     TextEditingController? searchController,
     VoidCallback? onLocationTap,
     VoidCallback? onSearchTap,
@@ -114,12 +115,23 @@ class AppHeader extends StatelessWidget {
   }) {
     return AppHeader(
       key: key,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              if (showLogo) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Image.asset('assets/images/logo.jpg', height: 28, fit: BoxFit.contain),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
@@ -151,13 +163,15 @@ class AppHeader extends StatelessWidget {
               if (trailing != null) trailing,
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            greeting,
-            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          if (!showLogo && greeting != null && greeting.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              greeting,
+              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
           const SizedBox(height: 14),
           GestureDetector(
             onTap: onSearchTap,

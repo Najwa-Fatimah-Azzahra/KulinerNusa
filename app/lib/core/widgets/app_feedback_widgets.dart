@@ -83,7 +83,7 @@ class AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Row(
             children: List.generate(items.length, (i) {
               final item = items[i];
@@ -94,32 +94,32 @@ class AppBottomNav extends StatelessWidget {
                   onTap: () => onTap(i),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                     decoration: BoxDecoration(
                       color: selected ? AppColors.cream : Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
                             item.label,
                             style: TextStyle(
                               color: selected ? AppColors.brown : AppColors.muted,
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                             ),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (item.badgeCount > 0) ...[
-                          const SizedBox(width: 4),
-                          CountBadge(count: item.badgeCount),
+                          if (item.badgeCount > 0) ...[
+                            const SizedBox(width: 4),
+                            CountBadge(count: item.badgeCount),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
