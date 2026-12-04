@@ -62,6 +62,8 @@ const router = Router();
  */
 router.get('/', controller.listPlaces);
 
+router.get('/mine', authenticate, controller.listMyPlaces);
+
 /**
  * @openapi
  * /places/import/csv:

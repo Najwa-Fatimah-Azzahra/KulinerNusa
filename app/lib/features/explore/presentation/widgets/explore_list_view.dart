@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_chips.dart';
 import '../../../../core/widgets/app_place_cards.dart';
+import '../../../place_submission/presentation/screens/submit_place_screen.dart';
 import '../providers/explore_controller.dart';
 
 class ExploreSearchBar extends StatelessWidget {
@@ -174,6 +175,17 @@ class ExploreListView extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   OutlineButton(label: 'Reset Filter', fullWidth: false, onPressed: onResetFilter),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SubmitPlaceScreen()),
+                    ),
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 18, color: AppColors.brown),
+                    label: const Text(
+                      'Tempat tidak ada? Ajukan',
+                      style: TextStyle(color: AppColors.brown, fontWeight: FontWeight.w800),
+                    ),
+                  ),
                 ],
               ),
             ),

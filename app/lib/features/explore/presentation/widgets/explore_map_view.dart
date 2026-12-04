@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/models/place_model.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../place_submission/presentation/screens/submit_place_screen.dart';
 import '../providers/explore_controller.dart';
 
 class ExploreMapView extends StatelessWidget {
@@ -185,6 +186,12 @@ class ExploreMapView extends StatelessWidget {
                       'Tidak ada tempat sesuai filter',
                       style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SubmitPlaceScreen()),
+                    ),
+                    child: const Text('Ajukan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
                   ),
                   TextButton(
                     onPressed: onResetFilter,

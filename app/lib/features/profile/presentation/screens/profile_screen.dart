@@ -86,6 +86,10 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       const ProfileNotificationCard(),
                       const SizedBox(height: 20),
+                      const _SectionLabel('Kontribusi Tempat'),
+                      const SizedBox(height: 8),
+                      const ProfileSubmissionCard(),
+                      const SizedBox(height: 20),
                       if (profile.role == 'ADMIN') ...[
                         const _SectionLabel('Mode Admin'),
                         const SizedBox(height: 8),
