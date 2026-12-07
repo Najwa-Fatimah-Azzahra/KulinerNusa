@@ -14,6 +14,8 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final String? Function(String?)? validator;
+  final FocusNode? focusNode;
+  final Iterable<String>? autofillHints;
 
   const AppTextField({
     super.key,
@@ -29,6 +31,8 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.validator,
+    this.focusNode,
+    this.autofillHints,
   });
 
   @override
@@ -47,6 +51,8 @@ class _AppTextFieldState extends State<AppTextField> {
 
     return TextFormField(
       controller: widget.controller,
+      focusNode: widget.focusNode,
+      autofillHints: widget.autofillHints,
       obscureText: widget.isPassword ? _obscure : false,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
