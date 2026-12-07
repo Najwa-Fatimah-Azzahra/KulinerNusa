@@ -88,6 +88,10 @@ class AdminService {
     await _dio.patch('/admin/users/$id/role', data: {'role': role});
   }
 
+  Future<void> deleteUser(String id) async {
+    await _dio.delete('/admin/users/$id');
+  }
+
   // ── Fitur 13: Import Google Places API ──────────────────────────────────────
 
   Future<Map<String, dynamic>> previewImportPlaces({

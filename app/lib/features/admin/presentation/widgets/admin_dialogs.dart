@@ -52,6 +52,47 @@ Future<void> showConfirmChangeRoleDialog({
   );
 }
 
+Future<void> showConfirmDeleteUserDialog({
+  required BuildContext context,
+  required AdminService service,
+  required String userId,
+  required String userName,
+  required VoidCallback onSuccess,
+}) async {
+  await showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Hapus Akun Pengguna?'),
+      content: Text(
+        'Akun "$userName" beserta datanya akan dihapus permanen dan tidak bisa dikembalikan.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          onPressed: () async {
+            Navigator.pop(ctx);
+            try {
+              await service.deleteUser(userId);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Akun $userName berhasil dihapus')),
+                );
+                onSuccess();
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menghapus akun: $e')));
+              }
+            }
+          },
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+}
+
 Future<void> showPickAttrPhotoSheet({
   required BuildContext context,
   required ValueChanged<String> onPhotoPicked,
@@ -180,6 +221,13 @@ void openAdminUsersPage({
         userId: uid,
         userName: name,
         targetRole: role,
+        onSuccess: onRefresh,
+      ),
+      onConfirmDeleteUser: (uid, name) => showConfirmDeleteUserDialog(
+        context: context,
+        service: service,
+        userId: uid,
+        userName: name,
         onSuccess: onRefresh,
       ),
     ),

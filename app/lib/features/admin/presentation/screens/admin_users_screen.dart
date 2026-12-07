@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/config/api_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_chips.dart';
@@ -9,6 +12,7 @@ class AdminUsersBody extends StatelessWidget {
   final String? currentUserId;
   final ValueChanged<String> onSearchChanged;
   final void Function(String userId, String userName, String targetRole) onConfirmChangeRole;
+  final void Function(String userId, String userName) onConfirmDeleteUser;
 
   const AdminUsersBody({
     super.key,
@@ -16,6 +20,7 @@ class AdminUsersBody extends StatelessWidget {
     required this.currentUserId,
     required this.onSearchChanged,
     required this.onConfirmChangeRole,
+    required this.onConfirmDeleteUser,
   });
 
   @override
@@ -43,8 +48,10 @@ class AdminUsersBody extends StatelessWidget {
                     final name = u['name'] as String? ?? 'Pengguna';
                     final email = u['email'] as String? ?? '-';
                     final role = u['role'] as String? ?? 'USER';
+                    final photoUrl = u['photoUrl'] as String?;
                     final isAdmin = role == 'ADMIN';
                     final isSelf = userId == currentUserId;
+                    final avatarImg = _buildAvatarProvider(photoUrl);
 
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -60,10 +67,13 @@ class AdminUsersBody extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             backgroundColor: AppColors.cream,
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark),
-                            ),
+                            backgroundImage: avatarImg,
+                            child: avatarImg == null
+                                ? Text(
+                                    name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark),
+                                  )
+                                : null,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -94,18 +104,26 @@ class AdminUsersBody extends StatelessWidget {
                           const SizedBox(width: 8),
                           if (isSelf)
                             const TagPill(label: 'ADMIN', variant: TagPillVariant.cream)
-                          else if (!isAdmin)
-                            AccentButton(
-                              label: '↑ Jadikan Admin',
-                              fullWidth: false,
-                              onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
-                            )
-                          else
-                            OutlineButton(
-                              label: '↓ Cabut Admin',
-                              fullWidth: false,
-                              onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
+                          else ...[
+                            if (!isAdmin)
+                              AccentButton(
+                                label: '↑ Jadikan Admin',
+                                fullWidth: false,
+                                onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
+                              )
+                            else
+                              OutlineButton(
+                                label: '↓ Cabut Admin',
+                                fullWidth: false,
+                                onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
+                              ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
+                              tooltip: 'Hapus Akun',
+                              onPressed: () => onConfirmDeleteUser(userId, name),
                             ),
+                          ],
                         ],
                       ),
                     );
@@ -114,5 +132,21 @@ class AdminUsersBody extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  ImageProvider? _buildAvatarProvider(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    final trimmed = url.trim();
+    if (trimmed.startsWith('data:')) {
+      try {
+        return MemoryImage(base64Decode(trimmed.split(',').last));
+      } catch (_) {
+        return null;
+      }
+    }
+    final resolved = trimmed.startsWith('http')
+        ? trimmed
+        : '${kApiBaseUrl.replaceAll('/api/v1', '')}$trimmed';
+    return CachedNetworkImageProvider(resolved);
   }
 }

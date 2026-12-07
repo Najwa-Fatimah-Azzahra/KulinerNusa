@@ -32,6 +32,17 @@ export async function updateUserRole(targetId: string, currentAdminId: string, r
   return { data: updated };
 }
 
+export async function deleteUser(targetId: string, currentAdminId: string) {
+  const targetUser = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!targetUser) return { errorStatus: 404 as const, message: 'Pengguna tidak ditemukan' };
+  if (targetUser.id === currentAdminId) {
+    return { errorStatus: 400 as const, message: 'Tidak dapat menghapus akun sendiri' };
+  }
+
+  await prisma.user.delete({ where: { id: targetId } });
+  return { data: { id: targetId } };
+}
+
 export async function getStats() {
   const [
     totalUsers,

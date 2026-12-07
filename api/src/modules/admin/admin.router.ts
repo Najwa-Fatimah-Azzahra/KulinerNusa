@@ -9,6 +9,7 @@ router.use(authenticate, requireRole('ADMIN'));
 
 router.get('/users', controller.listUsers);
 router.patch('/users/:id/role', controller.updateUserRole);
+router.delete('/users/:id', controller.deleteUser);
 
 router.get('/stats', controller.getStats);
 

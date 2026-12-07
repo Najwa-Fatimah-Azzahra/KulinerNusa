@@ -43,6 +43,21 @@ export async function updateUserRole(req: Request, res: Response, next: NextFunc
   }
 }
 
+export async function deleteUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    const currentAdminId = (req as any).user.id;
+    const result = await adminService.deleteUser(req.params.id, currentAdminId);
+    if ('errorStatus' in result) {
+      res.status(result.errorStatus as number).json({ success: false, error: { message: result.message } });
+      return;
+    }
+
+    res.json({ success: true, data: result.data, message: 'Akun pengguna berhasil dihapus' });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getStats(_req: Request, res: Response, next: NextFunction) {
   try {
     const stats = await adminService.getStats();
