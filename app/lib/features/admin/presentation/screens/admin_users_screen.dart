@@ -63,65 +63,89 @@ class AdminUsersBody extends StatelessWidget {
                           width: isSelf ? 1.5 : 1,
                         ),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.cream,
-                            backgroundImage: avatarImg,
-                            child: avatarImg == null
-                                ? Text(
-                                    name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark),
-                                  )
-                                : null,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: AppColors.cream,
+                                backgroundImage: avatarImg,
+                                child: avatarImg == null
+                                    ? Text(
+                                        name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        name,
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            name,
+                                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (isSelf) ...[
+                                          const SizedBox(width: 6),
+                                          const TagPill(label: 'Anda', variant: TagPillVariant.cream),
+                                        ],
+                                      ],
                                     ),
-                                    if (isSelf) ...[
-                                      const SizedBox(width: 6),
-                                      const TagPill(label: 'Anda', variant: TagPillVariant.cream),
-                                    ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      email,
+                                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(email, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (isSelf)
-                            const TagPill(label: 'ADMIN', variant: TagPillVariant.cream)
-                          else ...[
-                            if (!isAdmin)
-                              AccentButton(
-                                label: '↑ Jadikan Admin',
-                                fullWidth: false,
-                                onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
-                              )
-                            else
-                              OutlineButton(
-                                label: '↓ Cabut Admin',
-                                fullWidth: false,
-                                onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
                               ),
-                            const SizedBox(width: 4),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
-                              tooltip: 'Hapus Akun',
-                              onPressed: () => onConfirmDeleteUser(userId, name),
+                              if (isSelf) ...[
+                                const SizedBox(width: 8),
+                                const TagPill(label: 'ADMIN', variant: TagPillVariant.cream),
+                              ],
+                            ],
+                          ),
+                          if (!isSelf) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (!isAdmin)
+                                  AccentButton(
+                                    label: '↑ Jadikan Admin',
+                                    fullWidth: false,
+                                    onPressed: () => onConfirmChangeRole(userId, name, 'ADMIN'),
+                                  )
+                                else
+                                  OutlineButton(
+                                    label: '↓ Cabut Admin',
+                                    fullWidth: false,
+                                    onPressed: () => onConfirmChangeRole(userId, name, 'USER'),
+                                  ),
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.danger,
+                                    side: BorderSide(color: AppColors.danger.withValues(alpha: 0.45)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  ),
+                                  onPressed: () => onConfirmDeleteUser(userId, name),
+                                  icon: const Icon(Icons.delete_outline, size: 18),
+                                  label: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                ),
+                              ],
                             ),
                           ],
                         ],
