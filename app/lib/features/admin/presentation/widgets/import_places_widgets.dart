@@ -36,22 +36,30 @@ class ImportSearchForm extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                flex: 2,
+                flex: 5,
                 child: DropdownButtonFormField<String>(
                   initialValue: selectedCity,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Kota Target',
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                   ),
-                  items: cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                  items: cities
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (val) {
                     if (val != null) onCityChanged(val);
                   },
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
-                flex: 3,
+                flex: 6,
                 child: AppTextField(
                   controller: keywordController,
                   labelText: 'Kata Kunci Kuliner',
