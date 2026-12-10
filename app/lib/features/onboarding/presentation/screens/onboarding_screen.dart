@@ -163,7 +163,7 @@ class OnboardingScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
               ],
-              AccentButton(
+              PrimaryButton(
                 label: 'Mulai',
                 isLoading: s.saving,
                 onPressed: () => _handleStart(context, c),
