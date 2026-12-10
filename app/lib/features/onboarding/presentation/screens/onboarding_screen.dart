@@ -82,7 +82,7 @@ class OnboardingScreen extends ConsumerWidget {
                     AppChip(
                       label: e.value,
                       selected: s.cuisines.contains(e.key),
-                      variant: AppChipVariant.form,
+                      variant: AppChipVariant.translucent,
                       onSelected: (_) => c.toggleCuisine(e.key),
                     ),
                 ],

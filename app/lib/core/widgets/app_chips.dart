@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-enum AppChipVariant { filter, form, mealTime, whatToEat }
+enum AppChipVariant { filter, form, mealTime, whatToEat, translucent }
 
 class AppChip extends StatelessWidget {
   final String label;
@@ -65,6 +65,13 @@ class AppChip extends StatelessWidget {
         return (AppColors.orange, AppColors.brownDark, AppColors.orange, true);
       case AppChipVariant.whatToEat:
         return (AppColors.cream, AppColors.brown, AppColors.brown, true);
+      case AppChipVariant.translucent:
+        return (
+          AppColors.brown.withValues(alpha: 0.12),
+          AppColors.brownDark,
+          AppColors.brown,
+          true,
+        );
     }
   }
 }
