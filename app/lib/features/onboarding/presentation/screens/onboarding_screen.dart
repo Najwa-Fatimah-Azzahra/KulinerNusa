@@ -124,7 +124,7 @@ class OnboardingScreen extends ConsumerWidget {
                 child: SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                   title: const Text('Halal saja', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.ink)),
-                  activeTrackColor: AppColors.orange,
+                  activeTrackColor: AppColors.brown,
                   activeThumbColor: AppColors.cream,
                   inactiveTrackColor: AppColors.creamSoft,
                   value: s.halalOnly,
@@ -142,7 +142,7 @@ class OnboardingScreen extends ConsumerWidget {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                   title: const Text('Izinkan lokasi (GPS)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.ink)),
                   subtitle: const Text('Untuk menampilkan rekomendasi terdekat', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                  activeTrackColor: AppColors.orange,
+                  activeTrackColor: AppColors.brown,
                   activeThumbColor: AppColors.cream,
                   inactiveTrackColor: AppColors.creamSoft,
                   value: s.useGps,
@@ -163,7 +163,7 @@ class OnboardingScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
               ],
-              PrimaryButton(
+              AccentButton(
                 label: 'Mulai',
                 isLoading: s.saving,
                 onPressed: () => _handleStart(context, c),
