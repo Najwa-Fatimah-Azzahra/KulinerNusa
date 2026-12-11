@@ -42,7 +42,11 @@ String _msg(Object e) {
       return '${d['error']['message']}${code != null ? ' ($code)' : ''}';
     }
     if (code != null) return 'Server membalas $code: $d';
-    return 'Gagal terhubung (${e.type.name}): ${e.message}';
+    final detail = e.message?.trim();
+    if (detail != null && detail.isNotEmpty) {
+      return 'Gagal terhubung ke server ($detail)';
+    }
+    return 'Gagal terhubung ke server. Periksa koneksi lalu coba lagi.';
   }
   return 'Kesalahan: $e';
 }

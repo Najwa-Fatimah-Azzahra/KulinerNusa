@@ -106,6 +106,21 @@ class _AuthInterceptor extends Interceptor {
       }
     }
 
+    if (err.response == null &&
+        err.type != DioExceptionType.cancel &&
+        err.requestOptions.extra['_retried'] != true) {
+      err.requestOptions.extra['_retried'] = true;
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      try {
+        final retried = await _dio.fetch<dynamic>(err.requestOptions);
+        return handler.resolve(retried);
+      } catch (retryErr) {
+        if (retryErr is DioException) {
+          return handler.next(retryErr);
+        }
+      }
+    }
+
     handler.next(err);
   }
 
