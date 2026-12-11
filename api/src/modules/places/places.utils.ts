@@ -65,8 +65,9 @@ export function isOpenNow(
   closeTime?: string | null,
   closedDays: string[] = [],
   currentTime?: Date,
+  overrideHour?: number,
 ): boolean {
-  if (!openTime || !closeTime) return true; // jika jam operasional tidak tercatat, anggap buka
+  if (!openTime || !closeTime) return false; // jika jam operasional tidak tercatat, jangan anggap buka 24 jam
 
   // Gunakan waktu saat ini dalam zona Asia/Jakarta
   const now = currentTime ?? new Date();
@@ -88,9 +89,13 @@ export function isOpenNow(
     return h * 60 + m;
   };
 
-  const currentMinutes = wibDate.getHours() * 60 + wibDate.getMinutes();
+  const currentMinutes =
+    overrideHour !== undefined
+      ? overrideHour * 60
+      : wibDate.getHours() * 60 + wibDate.getMinutes();
   const openMin = toMinutes(openTime);
-  const closeMin = toMinutes(closeTime);
+  const rawCloseMin = toMinutes(closeTime);
+  const closeMin = rawCloseMin === 0 && openMin > 0 ? 1440 : rawCloseMin;
 
   if (openMin <= closeMin) {
     // Jam buka normal di hari yang sama (misal 08:00 - 21:00)

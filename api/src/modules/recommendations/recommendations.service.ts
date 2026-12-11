@@ -77,7 +77,13 @@ export async function getRecommendations(
   const scoredPlaces: RecommendationResult[] = [];
 
   for (const place of places) {
-    const openStatus = isOpenNow(place.openTime, place.closeTime, place.closedDays);
+    const openStatus = isOpenNow(
+      place.openTime,
+      place.closeTime,
+      place.closedDays,
+      undefined,
+      query.demoHour,
+    );
     const distance = hasGps
       ? haversineDistance(query.lat!, query.lng!, place.lat, place.lng)
       : undefined;
