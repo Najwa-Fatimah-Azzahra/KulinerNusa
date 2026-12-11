@@ -104,6 +104,33 @@ const REVIEW_POOL: ReviewTemplate[] = [
   },
 ];
 
+const PHOTO_BY_TYPE: Record<string, string[]> = {
+  makanan_berat: [
+    '/uploads/reviews/seed_makanan_berat.jpg',
+    '/uploads/reviews/seed_default.jpg',
+  ],
+  camilan: [
+    '/uploads/reviews/seed_camilan.jpg',
+    '/uploads/reviews/seed_default.jpg',
+  ],
+  minuman: [
+    '/uploads/reviews/seed_minuman.jpg',
+    '/uploads/reviews/seed_default.jpg',
+  ],
+};
+
+function pickPhotosForPlace(placeType: string, seedIndex: number): string[] {
+  const pool = PHOTO_BY_TYPE[placeType] ?? [
+    '/uploads/reviews/seed_default.jpg',
+    '/uploads/reviews/seed_makanan_berat.jpg',
+  ];
+  // 1 atau 2 foto per ulasan yang dipilih
+  if (seedIndex % 3 === 0) {
+    return pool.slice(0, 2);
+  }
+  return [pool[seedIndex % pool.length]];
+}
+
 async function main() {
   const passwordHash = await bcrypt.hash('Password123!', 10);
 
@@ -123,13 +150,14 @@ async function main() {
   }
 
   const places = await prisma.place.findMany({
-    select: { id: true, name: true, city: true },
+    select: { id: true, name: true, city: true, type: true },
     orderBy: { createdAt: 'asc' },
   });
 
-  console.log(`Menemukan ${places.length} tempat. Mengisi ulasan beragam (8-15 per tempat)...`);
+  console.log(`Menemukan ${places.length} tempat. Mengisi ulasan beragam & foto ulasan...`);
 
   let totalInserted = 0;
+  let totalPhotosInserted = 0;
 
   for (let i = 0; i < places.length; i++) {
     const place = places[i];
@@ -195,9 +223,40 @@ async function main() {
         ratingCount: agg._count._all,
       },
     });
+
+    // Pastikan minimal 3 ulasan terbaru pada setiap tempat punya foto makanan
+    const placeReviews = await prisma.review.findMany({
+      where: { placeId: place.id, status: ReviewStatus.VISIBLE },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, _count: { select: { photos: true } } },
+    });
+
+    const reviewsWithPhotos = placeReviews.filter((r) => r._count.photos > 0).length;
+    let photoNeed = Math.max(0, 3 - reviewsWithPhotos);
+    const photoRows: { reviewId: string; url: string }[] = [];
+
+    for (let rIdx = 0; rIdx < placeReviews.length && photoNeed > 0; rIdx++) {
+      const rev = placeReviews[rIdx];
+      if (rev._count.photos > 0) continue;
+      // Sebar di beberapa ulasan terbaru (index 0, 1, 3, ...) agar terlihat natural
+      const urls = pickPhotosForPlace(place.type, i + rIdx);
+      for (const url of urls) {
+        photoRows.push({ reviewId: rev.id, url });
+      }
+      photoNeed--;
+    }
+
+    if (photoRows.length > 0) {
+      const pRes = await prisma.reviewPhoto.createMany({
+        data: photoRows,
+      });
+      totalPhotosInserted += pRes.count;
+    }
   }
 
-  console.log(`Selesai! Total ${totalInserted} ulasan baru ditambahkan dan rating seluruh ${places.length} tempat diperbarui.`);
+  console.log(
+    `Selesai! ${totalInserted} ulasan baru & ${totalPhotosInserted} foto ulasan ditambahkan, rating seluruh ${places.length} tempat diperbarui.`,
+  );
 }
 
 main()
