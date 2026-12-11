@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/models/place_model.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../admin/presentation/widgets/admin_dialogs.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../explore/presentation/providers/explore_controller.dart';
 import '../../../home/presentation/providers/home_providers.dart';
@@ -121,6 +122,7 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
     final favState = ref.watch(placeFavoriteProvider(widget.place.id));
     final favNotifier = ref.read(placeFavoriteProvider(widget.place.id).notifier);
     final isAuthenticated = ref.watch(authControllerProvider.select((s) => s.isAuthenticated));
+    final isAdmin = ref.watch(authControllerProvider.select((s) => s.user?.role == 'ADMIN'));
     final heroHeight = MediaQuery.sizeOf(context).height * 0.28;
 
     return Scaffold(
@@ -166,6 +168,42 @@ class _PlaceDetailViewState extends ConsumerState<_PlaceDetailView> {
                   onOpenRoute: () => _openRoute(context),
                   onOpenGoFood: () => _openGoFood(context),
                 ),
+                if (isAdmin) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brownDark,
+                        backgroundColor: AppColors.creamSoft,
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      onPressed: () async {
+                        final saved = await showEditPlacePhotosSheet(
+                          context: context,
+                          placeId: widget.place.id,
+                          placeName: widget.place.name,
+                          initialPhotos: widget.place.photoUrls,
+                        );
+                        if (saved) {
+                          widget.onRefresh();
+                          ref.invalidate(homeRecommendationsProvider);
+                          ref.invalidate(homeNearbyPlacesProvider);
+                          ref.invalidate(exploreControllerProvider);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Foto tempat berhasil diperbarui!')),
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                      label: const Text('Edit Foto Tempat (Admin)', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ],
                 const Divider(height: 36, color: AppColors.border),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -30,6 +30,10 @@ class AdminService {
     await _dio.patch('/admin/places/$id/reject');
   }
 
+  Future<void> updatePlacePhotos(String placeId, List<String> photos) async {
+    await _dio.patch('/admin/places/$placeId/photos', data: {'photos': photos});
+  }
+
   Future<List<PlaceModel>> getUntaggedPlaces() async {
     final res = await _dio.get('/admin/places/untagged');
     final raw = res.data;

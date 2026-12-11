@@ -112,6 +112,16 @@ export async function updatePlaceTags(req: Request, res: Response, next: NextFun
   }
 }
 
+export async function updatePlacePhotos(req: Request, res: Response, next: NextFunction) {
+  try {
+    const photos = Array.isArray(req.body?.photos) ? req.body.photos : [];
+    const updated = await adminService.updatePlacePhotos(req.params.id, photos, (req as any).user?.id);
+    res.json({ success: true, data: updated, message: 'Foto tempat diperbarui' });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function listReports(req: Request, res: Response, next: NextFunction) {
   try {
     const status = (req.query.status as any) ?? 'OPEN';

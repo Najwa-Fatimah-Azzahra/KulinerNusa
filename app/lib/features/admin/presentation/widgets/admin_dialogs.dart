@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/config/api_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../data/admin_service.dart';
@@ -263,6 +265,183 @@ void openAdminReportsPage({
           onRefresh();
         }
       },
+    ),
+  );
+}
+
+Future<bool> showEditPlacePhotosSheet({
+  required BuildContext context,
+  required String placeId,
+  required String placeName,
+  required List<String> initialPhotos,
+}) async {
+  final photos = List<String>.from(initialPhotos);
+  var saving = false;
+
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setModalState) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Edit Foto · $placeName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Foto pertama akan tampil di kartu Beranda & Jelajah (maks. 5 foto).',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 92,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    ...photos.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final url = entry.value;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: _buildEditablePhotoThumb(url),
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: GestureDetector(
+                                onTap: saving ? null : () => setModalState(() => photos.removeAt(idx)),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                                  child: const Icon(Icons.close, size: 14, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    if (photos.length < 5)
+                      InkWell(
+                        onTap: saving
+                            ? null
+                            : () => showPickAttrPhotoSheet(
+                                  context: ctx,
+                                  onPhotoPicked: (b64) => setModalState(() => photos.add(b64)),
+                                ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 92,
+                          height: 92,
+                          decoration: BoxDecoration(
+                            color: AppColors.creamSoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_a_photo_outlined, color: AppColors.brown),
+                              SizedBox(height: 4),
+                              Text('Tambah', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: saving ? null : () => Navigator.pop(ctx, false),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.brown),
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              setModalState(() => saving = true);
+                              try {
+                                await AdminService().updatePlacePhotos(placeId, photos);
+                                if (ctx.mounted) Navigator.pop(ctx, true);
+                              } catch (e) {
+                                setModalState(() => saving = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(content: Text('Gagal menyimpan foto: $e')),
+                                  );
+                                }
+                              }
+                            },
+                      child: saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text('Simpan Foto'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  return saved == true;
+}
+
+Widget _buildEditablePhotoThumb(String url) {
+  if (url.startsWith('data:')) {
+    try {
+      return Image.memory(
+        base64Decode(url.split(',').last),
+        width: 92,
+        height: 92,
+        fit: BoxFit.cover,
+      );
+    } catch (_) {}
+  }
+  final resolved = url.startsWith('http')
+      ? url
+      : '${kApiBaseUrl.replaceAll('/api/v1', '')}$url';
+  return CachedNetworkImage(
+    imageUrl: resolved,
+    width: 92,
+    height: 92,
+    memCacheWidth: 240,
+    fit: BoxFit.cover,
+    errorWidget: (_, __, ___) => Container(
+      width: 92,
+      height: 92,
+      color: AppColors.creamSoft,
+      child: const Icon(Icons.broken_image, color: AppColors.muted),
     ),
   );
 }

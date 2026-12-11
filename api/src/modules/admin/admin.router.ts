@@ -19,6 +19,7 @@ router.patch('/places/:id/reject', controller.rejectPlace);
 router.get('/admin/places/untagged', controller.getUntaggedPlaces);
 router.get('/places/untagged', controller.getUntaggedPlaces);
 router.patch('/places/:id/tags', controller.updatePlaceTags);
+router.patch('/places/:id/photos', controller.updatePlacePhotos);
 
 router.get('/reports', controller.listReports);
 router.patch('/reports/:id/resolve', controller.resolveReport);

@@ -163,6 +163,20 @@ export async function updatePlaceTags(placeId: string, input: UpdatePlaceTagsInp
   return updated;
 }
 
+export async function updatePlacePhotos(placeId: string, photos: string[], adminId?: string) {
+  await prisma.placePhoto.deleteMany({ where: { placeId } });
+  const valid = photos.filter((u) => typeof u === 'string' && u.trim().length > 0).slice(0, 5);
+  if (valid.length > 0) {
+    await prisma.placePhoto.createMany({
+      data: valid.map((url) => ({ placeId, url, uploadedById: adminId })),
+    });
+  }
+  return prisma.placePhoto.findMany({
+    where: { placeId },
+    orderBy: { createdAt: 'asc' },
+  });
+}
+
 export async function listReports(status: any) {
   return prisma.report.findMany({
     where: status ? { status } : undefined,
