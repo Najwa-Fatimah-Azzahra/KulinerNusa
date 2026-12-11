@@ -98,7 +98,12 @@ class ProfileController extends AutoDisposeNotifier<ProfileState> {
   Future<Uint8List?> pickPhotoBytes(ImageSource source) async {
     try {
       final picker = ImagePicker();
-      final XFile? picked = await picker.pickImage(source: source);
+      final XFile? picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 90,
+      );
       if (picked == null) return null;
       return await picked.readAsBytes();
     } on PlatformException catch (e) {

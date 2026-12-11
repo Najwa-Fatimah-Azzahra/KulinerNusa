@@ -1,8 +1,23 @@
-import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import '../../../../core/theme/app_colors.dart';
+
+Uint8List _resizeAndCompressJpeg(Uint8List pngBytes) {
+  final decoded = img.decodeImage(pngBytes);
+  if (decoded == null) {
+    throw Exception('Format gambar tidak didukung');
+  }
+  final resized = (decoded.width > 512 || decoded.height > 512)
+      ? img.copyResize(
+          decoded,
+          width: decoded.width >= decoded.height ? 512 : null,
+          height: decoded.height > decoded.width ? 512 : null,
+        )
+      : decoded;
+  return Uint8List.fromList(img.encodeJpg(resized, quality: 80));
+}
 
 /// Layar atur foto profil dengan pratinjau bundar, geser, zoom, dan kompresi.
 class ProfilePhotoCropScreen extends StatefulWidget {
@@ -30,19 +45,7 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
 
     if (result is CropSuccess) {
       try {
-        final decoded = img.decodeImage(result.croppedImage);
-        if (decoded == null) {
-          throw Exception('Format gambar tidak didukung');
-        }
-        final resized = (decoded.width > 512 || decoded.height > 512)
-            ? img.copyResize(
-                decoded,
-                width: decoded.width >= decoded.height ? 512 : null,
-                height: decoded.height > decoded.width ? 512 : null,
-              )
-            : decoded;
-        final jpegBytes = Uint8List.fromList(img.encodeJpg(resized, quality: 80));
-
+        final jpegBytes = await compute(_resizeAndCompressJpeg, result.croppedImage);
         if (!mounted) return;
         Navigator.of(context).pop(jpegBytes);
       } catch (e) {
@@ -69,7 +72,7 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
         ),
         title: const Text(
           'Atur Foto Profil',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
         ),
       ),
       body: Column(
@@ -107,8 +110,9 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white12,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white38),
+                        side: const BorderSide(color: Colors.white54),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
