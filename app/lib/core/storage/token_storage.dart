@@ -23,11 +23,11 @@ class TokenStorage {
 
   Future<String?> _read(String key) async {
     try {
-      return await _storage.read(key: key);
-    } catch (_) {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(key);
-    }
+      final val = await _storage.read(key: key);
+      if (val != null && val.isNotEmpty) return val;
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(key);
   }
 
   Future<void> _delete(String key) async {
