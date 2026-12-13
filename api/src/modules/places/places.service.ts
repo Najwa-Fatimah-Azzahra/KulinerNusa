@@ -185,16 +185,41 @@ export async function createPlace(
   const status =
     user.role === Role.ADMIN ? PlaceStatus.VERIFIED : PlaceStatus.PENDING;
 
+  const { photos, ...placeData } = input;
+
   const place = await prisma.place.create({
     data: {
-      ...input,
+      ...placeData,
       status,
       createdById: user.id,
       verifiedById: user.role === Role.ADMIN ? user.id : null,
     },
   });
 
+  if (photos.length > 0) {
+    await prisma.placePhoto.createMany({
+      data: photos
+        .slice(0, 3)
+        .filter((url) => url.length > 0)
+        .map((url) => ({
+          placeId: place.id,
+          url,
+          uploadedById: user.id,
+        })),
+    });
+  }
+
   return place;
+}
+
+export async function getMySubmittedPlaces(userId: string) {
+  return prisma.place.findMany({
+    where: { createdById: userId },
+    orderBy: { createdAt: 'desc' },
+    include: {
+      photos: { take: 1 },
+    },
+  });
 }
 
 export async function updatePlace(
@@ -211,9 +236,11 @@ export async function updatePlace(
     throw new HttpError(404, 'PLACE_NOT_FOUND', 'Tempat kuliner tidak ditemukan');
   }
 
+  const { photos: _photos, ...updateData } = input;
+
   return prisma.place.update({
     where: { id },
-    data: input,
+    data: updateData,
   });
 }
 

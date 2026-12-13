@@ -43,6 +43,21 @@ export async function updateUserRole(req: Request, res: Response, next: NextFunc
   }
 }
 
+export async function deleteUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    const currentAdminId = (req as any).user.id;
+    const result = await adminService.deleteUser(req.params.id, currentAdminId);
+    if ('errorStatus' in result) {
+      res.status(result.errorStatus as number).json({ success: false, error: { message: result.message } });
+      return;
+    }
+
+    res.json({ success: true, data: result.data, message: 'Akun pengguna berhasil dihapus' });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getStats(_req: Request, res: Response, next: NextFunction) {
   try {
     const stats = await adminService.getStats();
@@ -92,6 +107,16 @@ export async function updatePlaceTags(req: Request, res: Response, next: NextFun
   try {
     const updated = await adminService.updatePlaceTags(req.params.id, req.body, (req as any).user?.id);
     res.json({ success: true, data: updated, message: 'Tag tempat diperbarui' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updatePlacePhotos(req: Request, res: Response, next: NextFunction) {
+  try {
+    const photos = Array.isArray(req.body?.photos) ? req.body.photos : [];
+    const updated = await adminService.updatePlacePhotos(req.params.id, photos, (req as any).user?.id);
+    res.json({ success: true, data: updated, message: 'Foto tempat diperbarui' });
   } catch (err) {
     next(err);
   }

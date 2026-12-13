@@ -32,6 +32,17 @@ export async function updateUserRole(targetId: string, currentAdminId: string, r
   return { data: updated };
 }
 
+export async function deleteUser(targetId: string, currentAdminId: string) {
+  const targetUser = await prisma.user.findUnique({ where: { id: targetId } });
+  if (!targetUser) return { errorStatus: 404 as const, message: 'Pengguna tidak ditemukan' };
+  if (targetUser.id === currentAdminId) {
+    return { errorStatus: 400 as const, message: 'Tidak dapat menghapus akun sendiri' };
+  }
+
+  await prisma.user.delete({ where: { id: targetId } });
+  return { data: { id: targetId } };
+}
+
 export async function getStats() {
   const [
     totalUsers,
@@ -41,6 +52,8 @@ export async function getStats() {
     rejectedPlaces,
     totalReviews,
     openReports,
+    taggedPlaces,
+    untaggedPlaces,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.place.count(),
@@ -49,6 +62,8 @@ export async function getStats() {
     prisma.place.count({ where: { status: 'REJECTED' } }),
     prisma.review.count(),
     prisma.report.count({ where: { status: 'OPEN' } }),
+    prisma.place.count({ where: { taggedByAdmin: true } }),
+    prisma.place.count({ where: { taggedByAdmin: false } }),
   ]);
 
   return {
@@ -59,6 +74,8 @@ export async function getStats() {
     rejectedPlaces,
     totalReviews,
     openReports,
+    taggedPlaces,
+    untaggedPlaces,
   };
 }
 
@@ -144,6 +161,20 @@ export async function updatePlaceTags(placeId: string, input: UpdatePlaceTagsInp
   }
 
   return updated;
+}
+
+export async function updatePlacePhotos(placeId: string, photos: string[], adminId?: string) {
+  await prisma.placePhoto.deleteMany({ where: { placeId } });
+  const valid = photos.filter((u) => typeof u === 'string' && u.trim().length > 0).slice(0, 5);
+  if (valid.length > 0) {
+    await prisma.placePhoto.createMany({
+      data: valid.map((url) => ({ placeId, url, uploadedById: adminId })),
+    });
+  }
+  return prisma.placePhoto.findMany({
+    where: { placeId },
+    orderBy: { createdAt: 'asc' },
+  });
 }
 
 export async function listReports(status: any) {

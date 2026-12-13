@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -60,10 +61,16 @@ class ExploreState {
 
 class ExploreController extends AutoDisposeNotifier<ExploreState> {
   Timer? _debounceTimer;
+  CancelToken? _cancelToken;
+  double? _pendingLat;
+  double? _pendingLng;
 
   @override
   ExploreState build() {
-    ref.onDispose(() => _debounceTimer?.cancel());
+    ref.onDispose(() {
+      _debounceTimer?.cancel();
+      _cancelToken?.cancel('disposed');
+    });
     Future.microtask(() => _init());
     return const ExploreState(places: AsyncLoading());
   }
@@ -89,6 +96,10 @@ class ExploreController extends AutoDisposeNotifier<ExploreState> {
   }
 
   Future<void> refreshPlaces() async {
+    _cancelToken?.cancel('superseded');
+    final token = CancelToken();
+    _cancelToken = token;
+
     state = state.copyWith(places: const AsyncLoading(), canSearchThisArea: false);
     try {
       final svc = ref.read(exploreServiceProvider);
@@ -96,9 +107,15 @@ class ExploreController extends AutoDisposeNotifier<ExploreState> {
         state.filter,
         lat: state.centerLat,
         lng: state.centerLng,
+        cancelToken: token,
       );
+      if (token.isCancelled) return;
       state = state.copyWith(places: AsyncData(list));
+    } on DioException catch (e, st) {
+      if (e.type == DioExceptionType.cancel || token.isCancelled) return;
+      state = state.copyWith(places: AsyncError(e, st));
     } catch (e, st) {
+      if (token.isCancelled) return;
       state = state.copyWith(places: AsyncError(e, st));
     }
   }
@@ -157,14 +174,17 @@ class ExploreController extends AutoDisposeNotifier<ExploreState> {
   }
 
   void onMapCameraMoved(double lat, double lng) {
-    state = state.copyWith(
-      centerLat: lat,
-      centerLng: lng,
-      canSearchThisArea: true,
-    );
+    _pendingLat = lat;
+    _pendingLng = lng;
+    if (!state.canSearchThisArea) {
+      state = state.copyWith(canSearchThisArea: true);
+    }
   }
 
   Future<void> searchCurrentArea() async {
+    if (_pendingLat != null && _pendingLng != null) {
+      state = state.copyWith(centerLat: _pendingLat, centerLng: _pendingLng);
+    }
     await refreshPlaces();
   }
 

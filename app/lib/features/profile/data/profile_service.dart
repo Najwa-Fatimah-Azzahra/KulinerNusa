@@ -15,16 +15,21 @@ class ProfileService {
     return UserProfileModel.fromJson(data);
   }
 
-  /// Memperbarui nama atau preferensi notifikasi (PATCH /users/me)
+  /// Memperbarui nama, preferensi notifikasi, atau foto profil (PATCH /users/me)
   Future<UserProfileModel> updateProfile({
     String? name,
     bool? notificationsEnabled,
     String? photoUrl,
+    bool clearPhoto = false,
   }) async {
     final payload = <String, dynamic>{};
     if (name != null) payload['name'] = name;
     if (notificationsEnabled != null) payload['notificationsEnabled'] = notificationsEnabled;
-    if (photoUrl != null) payload['photoUrl'] = photoUrl;
+    if (clearPhoto) {
+      payload['photoUrl'] = null;
+    } else if (photoUrl != null) {
+      payload['photoUrl'] = photoUrl;
+    }
 
     final res = await _dio.patch('/users/me', data: payload);
     final data = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;

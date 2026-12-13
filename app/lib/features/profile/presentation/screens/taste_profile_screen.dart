@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_feedback_widgets.dart';
+import '../../../../core/widgets/app_header.dart';
 import '../../../onboarding/presentation/providers/onboarding_controller.dart';
 import '../../data/profile_service.dart';
 
@@ -37,7 +42,7 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Reset'),
           ),
@@ -66,169 +71,112 @@ class _TasteProfileScreenState extends State<TasteProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Seleraku'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Segarkan',
-            onPressed: _load,
-          ),
-        ],
-      ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _profileFuture,
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('Gagal memuat profil: ${snap.error}'),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
-                ],
-              ),
-            );
-          }
-
-          final data = snap.data ?? {};
-          final attrs = (data['attributes'] as Map<String, dynamic>?) ?? {};
-          final topCuisines = (data['topCuisines'] as List<dynamic>?) ?? [];
-
-          final pedas = (attrs['pedas'] as num?)?.toDouble() ?? 0.33;
-          final kuah = (attrs['kuah'] as num?)?.toDouble() ?? 0.50;
-          final manis = (attrs['manis'] as num?)?.toDouble() ?? 0.50;
-          final gurih = (attrs['gurih'] as num?)?.toDouble() ?? 0.70;
-
-          final dingin = (attrs['dingin'] as num?)?.toDouble() ?? 0.40;
-
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Text(
-                'Seleraku',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2D2522),
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Profil belajar dari favorit dan ulasanmu',
-                style: TextStyle(color: Color(0xFF7A726D), fontSize: 13),
-              ),
-              const SizedBox(height: 20),
-
-              // Progress Bar Selera (Mockup 9: Seleraku)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFEAE5DC)),
-                ),
-                child: Column(
-                  children: [
-                    _buildTasteBar('Pedas', pedas),
-                    _buildTasteBar('Berkuah', kuah),
-                    _buildTasteBar('Manis', manis),
-                    _buildTasteBar('Gurih', gurih),
-                    _buildTasteBar('Dingin', dingin),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'Masakan Teratas',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF2D2522)),
-              ),
-              const SizedBox(height: 10),
-              if (topCuisines.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('Belum ada preferensi spesifik', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: topCuisines.map((c) {
-                    final map = c as Map<String, dynamic>;
-                    final rawName = map['name'] as String? ?? '';
-                    final label = kCuisines[rawName] ?? rawName;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC84825),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        label,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              const SizedBox(height: 36),
-
-              // Tombol Aksi
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: () async {
-                  await context.push('/onboarding');
-                  _load();
-                },
-                child: const Text('Edit Preferensi', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: _handleReset,
-                child: const Text('Reset Profil Selera', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTasteBar(String label, double value) {
-    final pct = (value.clamp(0.0, 1.0) * 100).toInt();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.background,
+      body: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF2D2522))),
-              Text('$pct%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFFC84825))),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: value.clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: const Color(0xFFEFE8DE),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFC84825)),
+          AppHeader.back(title: 'Seleraku', onRefresh: _load),
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _profileFuture,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snap.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('Gagal memuat profil: ${snap.error}', style: const TextStyle(color: AppColors.muted)),
+                        const SizedBox(height: 12),
+                        PrimaryButton(label: 'Coba Lagi', fullWidth: false, onPressed: _load),
+                      ],
+                    ),
+                  );
+                }
+
+                final data = snap.data ?? {};
+                final attrs = (data['attributes'] as Map<String, dynamic>?) ?? {};
+                final topCuisines = (data['topCuisines'] as List<dynamic>?) ?? [];
+
+                final pedas = (attrs['pedas'] as num?)?.toDouble() ?? 0.33;
+                final kuah = (attrs['kuah'] as num?)?.toDouble() ?? 0.50;
+                final manis = (attrs['manis'] as num?)?.toDouble() ?? 0.50;
+                final gurih = (attrs['gurih'] as num?)?.toDouble() ?? 0.70;
+                final dingin = (attrs['dingin'] as num?)?.toDouble() ?? 0.40;
+
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    const Text('Seleraku', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Profil belajar dari favorit dan ulasanmu',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        children: [
+                          _tasteRow('Pedas', pedas, AppColors.orange),
+                          const SizedBox(height: 12),
+                          _tasteRow('Berkuah', kuah, AppColors.brown),
+                          const SizedBox(height: 12),
+                          _tasteRow('Manis', manis, AppColors.yellow),
+                          const SizedBox(height: 12),
+                          _tasteRow('Gurih', gurih, AppColors.brown),
+                          const SizedBox(height: 12),
+                          _tasteRow('Dingin', dingin, AppColors.brown),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text('Masakan Teratas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink)),
+                    const SizedBox(height: 10),
+                    if (topCuisines.isEmpty)
+                      const Text('Belum ada preferensi spesifik', style: TextStyle(color: AppColors.muted, fontSize: 12))
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: topCuisines.map((c) {
+                          final map = c as Map<String, dynamic>;
+                          final rawName = map['name'] as String? ?? '';
+                          return TagPill(label: kCuisines[rawName] ?? rawName, variant: TagPillVariant.cream);
+                        }).toList(),
+                      ),
+                    const SizedBox(height: 28),
+                    OutlineButton(
+                      label: 'Edit Preferensi',
+                      onPressed: () async {
+                        await context.push('/onboarding');
+                        _load();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    DangerOutlineButton(
+                      label: 'Reset Profil Selera',
+                      onPressed: _handleReset,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _tasteRow(String label, double value, Color color) {
+    final pct = (value.clamp(0.0, 1.0) * 100).toInt();
+    return TasteBar(label: label, value: value, valueText: '$pct%', fillColor: color);
   }
 }

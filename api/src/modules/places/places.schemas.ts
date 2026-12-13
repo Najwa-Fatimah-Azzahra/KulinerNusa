@@ -55,6 +55,7 @@ export const createPlaceSchema = z.object({
   openTime: z.string().regex(/^\d{2}:\d{2}$/, 'Format JJ:MM').optional(),
   closeTime: z.string().regex(/^\d{2}:\d{2}$/, 'Format JJ:MM').optional(),
   closedDays: z.array(z.string().trim()).default([]),
+  photos: z.array(z.string().trim()).max(3).default([]),
 });
 
 export const updatePlaceSchema = createPlaceSchema.partial().extend({

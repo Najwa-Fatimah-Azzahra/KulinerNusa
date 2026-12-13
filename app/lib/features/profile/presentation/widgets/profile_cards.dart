@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
+import '../../../../core/widgets/app_feedback_widgets.dart';
 import '../../../onboarding/presentation/providers/onboarding_controller.dart';
 import '../../domain/user_profile_model.dart';
 import '../providers/profile_controller.dart';
@@ -28,16 +32,9 @@ class ProfileCardContainer extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: backgroundColor ?? Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor ?? const Color(0xFFEAE5DC)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: backgroundColor ?? AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor ?? AppColors.border),
       ),
       child: child,
     );
@@ -63,17 +60,11 @@ class ProfilePreferencesCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              const Row(
                 children: [
-                  const Icon(Icons.tune, color: kProfileTerracotta, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Preferensi Kuliner',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2D2522),
-                        ),
-                  ),
+                  Icon(Icons.tune, color: AppColors.brown, size: 20),
+                  SizedBox(width: 8),
+                  Text('Preferensi Kuliner', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
                 ],
               ),
               TextButton(
@@ -81,34 +72,22 @@ class ProfilePreferencesCard extends StatelessWidget {
                   await context.push('/onboarding');
                   await ctrl.load();
                 },
-                style: TextButton.styleFrom(foregroundColor: kProfileTerracotta),
-                child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text('Ubah', style: TextStyle(color: AppColors.orangeText, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
-          const Divider(height: 12),
+          const Divider(height: 12, color: AppColors.border),
           _prefRow('Tingkat Pedas', '$spiceLabel (${profile.spiceLevel}/3)', Icons.local_fire_department_outlined),
           _prefRow('Filter Halal', profile.halalOnly ? 'Hanya Halal' : 'Semua', Icons.check_circle_outline),
           _prefRow('Budget', '${formatProfileRupiah(profile.budgetMin)} – ${formatProfileRupiah(profile.budgetMax)}', Icons.wallet_outlined),
           if (profile.cuisines.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Masakan Favorit:', style: TextStyle(fontSize: 12, color: Color(0xFF7A6960))),
+            const Text('Masakan Favorit:', style: TextStyle(fontSize: 12, color: AppColors.muted)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
-              runSpacing: 4,
-              children: profile.cuisines.map((c) {
-                final label = kCuisines[c] ?? c;
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: kProfileTerracottaLight,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: kProfileTerracotta.withValues(alpha: 0.3)),
-                  ),
-                  child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: kProfileTerracotta)),
-                );
-              }).toList(),
+              runSpacing: 6,
+              children: profile.cuisines.map((c) => TagPill(label: kCuisines[c] ?? c, variant: TagPillVariant.cream)).toList(),
             ),
           ],
         ],
@@ -121,10 +100,10 @@ class ProfilePreferencesCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: const Color(0xFFB0A09A)),
+          Icon(icon, size: 16, color: AppColors.muted),
           const SizedBox(width: 8),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF7A6960)))),
-          Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2D2522))),
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted))),
+          Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink)),
         ],
       ),
     );
@@ -146,82 +125,54 @@ class ProfileTasteCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              const Row(
                 children: [
-                  const Icon(Icons.auto_graph, color: kProfileGreen, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Profil Selera Awal',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2D2522),
-                        ),
-                  ),
+                  Icon(Icons.auto_graph, color: AppColors.brown, size: 20),
+                  SizedBox(width: 8),
+                  Text('Profil Selera Awal', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
                 ],
               ),
               TextButton(
                 onPressed: () => confirmResetTasteDialog(context, ctrl),
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
-                child: const Text('Reset'),
+                child: const Text('Reset', style: TextStyle(color: AppColors.orangeText, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
-          Text(
+          const Text(
             'Dibentuk otomatis dari onboarding untuk menyajikan rekomendasi.',
-            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 11, color: AppColors.muted),
           ),
-          const Divider(height: 16),
+          const Divider(height: 16, color: AppColors.border),
           if (profile.tasteProfile.isEmpty)
-            const Text('Profil selera masih kosong.')
+            const Text('Profil selera masih kosong.', style: TextStyle(color: AppColors.muted))
           else
             Column(
               children: profile.tasteProfile
                   .where((t) => !{'halal', 'murah', 'sedang', 'mahal'}.contains(t.tagKey.toLowerCase()))
                   .take(6)
                   .map((t) {
+                final label = kCuisines[t.tagKey] ?? t.tagKey;
+                final barColor = t.tagKey.toLowerCase().contains('pedas')
+                    ? AppColors.orange
+                    : (t.tagKey.toLowerCase().contains('hangat') || t.tagKey.toLowerCase().contains('manis')
+                        ? AppColors.yellow
+                        : AppColors.brown);
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 90,
-                        child: Text(kCuisines[t.tagKey] ?? t.tagKey,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                      ),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: t.weight,
-                            minHeight: 8,
-                            backgroundColor: kProfileGreenLight,
-                            valueColor: const AlwaysStoppedAnimation<Color>(kProfileGreen),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        t.weight.toStringAsFixed(2),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: kProfileGreen),
-                      ),
-                    ],
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: TasteBar(
+                    label: label,
+                    value: t.weight,
+                    valueText: t.weight.toStringAsFixed(2),
+                    fillColor: barColor,
                   ),
                 );
               }).toList(),
             ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: kProfileGreen,
-                side: const BorderSide(color: kProfileGreen),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              icon: const Icon(Icons.insights, size: 18),
-              label: const Text('Buka Layar Seleraku Lengkap'),
-              onPressed: () => context.push('/taste-profile'),
-            ),
+          const SizedBox(height: 8),
+          OutlineButton(
+            label: 'Buka Layar Seleraku Lengkap',
+            icon: Icons.insights,
+            onPressed: () => context.push('/taste-profile'),
           ),
         ],
       ),

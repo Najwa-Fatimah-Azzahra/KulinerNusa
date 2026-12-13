@@ -9,6 +9,32 @@ import '../../domain/context_model.dart';
 
 final demoModeProvider = StateProvider<String>((_) => 'REALTIME');
 
+String inferCityLabel(double lat, double lng) {
+  if (lat < -7.36) return 'Sidoarjo';
+  if (lat > -7.20 && lng < 112.70) return 'Gresik';
+  return 'Surabaya';
+}
+
+Future<void> saveHomeLocation({
+  required double lat,
+  required double lng,
+  required String label,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setDouble('last_lat', lat);
+  await prefs.setDouble('last_lng', lng);
+  await prefs.setString('last_location_label', label);
+}
+
+final homeLocationLabelProvider = FutureProvider.autoDispose<String>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getString('last_location_label');
+  if (saved != null && saved.trim().isNotEmpty) return saved;
+  final lat = prefs.getDouble('last_lat') ?? kDefaultLat;
+  final lng = prefs.getDouble('last_lng') ?? kDefaultLng;
+  return '${inferCityLabel(lat, lng)} (Default)';
+});
+
 final homeContextProvider = FutureProvider.autoDispose<ContextModel>((ref) async {
   final mode = ref.watch(demoModeProvider);
   final prefs = await SharedPreferences.getInstance();
@@ -30,12 +56,14 @@ final homeContextProvider = FutureProvider.autoDispose<ContextModel>((ref) async
   }
 
   final svc = ref.read(recommendationServiceProvider);
-  return svc.fetchContext(
+  final ctx = await svc.fetchContext(
     lat: lat,
     lng: lng,
     demoCondition: demoCondition,
     demoHour: demoHour,
   );
+  NotificationService.instance.saveWeatherCondition(ctx.weather.condition);
+  return ctx;
 });
 
 final homeRecommendationsProvider =
@@ -68,7 +96,14 @@ final homeRecommendationsProvider =
     demoHour: demoHour,
   );
   if (recs.isNotEmpty) {
-    NotificationService.instance.saveLastRecommendation(recs.first.place.name, recs.first.place.city);
+    final first = recs.first.place;
+    NotificationService.instance.saveLastRecommendation(
+      first.name,
+      first.city,
+      distanceText: first.distanceFormatted.isNotEmpty ? first.distanceFormatted : null,
+      priceMin: first.priceMin > 0 ? first.priceMin : null,
+      weatherCondition: demoCondition,
+    );
   }
   return recs;
 });

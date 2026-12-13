@@ -10,9 +10,10 @@ Tugas Akhir Mata Kuliah Pemrograman Aplikasi Bergerak.
 - **Jelajah tempat kuliner**: tampilan daftar dan peta, dengan filter
 - **Detail tempat**: informasi lengkap, favorit, dan riwayat kunjungan
 - **Makan Apa?**: rekomendasi berdasarkan selera dan konteks cuaca
-- **Ulasan**: ulasan tempat dengan foto
-- **Profil**: profil selera belajar dan pengaturan notifikasi lokal
-- **Dashboard admin**: verifikasi tempat, lengkapi atribut, bobot rekomendasi, kelola pengguna, laporan, dan import tempat (Google Places / OpenStreetMap)
+- **Ulasan**: ulasan tempat dengan foto serta halaman daftar ulasan lengkap
+- **Kontribusi Tempat**: pengajuan tempat kuliner baru oleh pengguna beserta daftar status (*Pengajuanku*)
+- **Profil**: profil selera belajar, ganti/hapus foto profil (crop bundar), dan pengaturan notifikasi lokal
+- **Dashboard admin**: verifikasi tempat, lengkapi atribut, edit foto tempat, bobot rekomendasi, kelola pengguna (ubah role & hapus akun), laporan, dan import tempat (Google Places / OpenStreetMap)
 
 ## Tech Stack
 
@@ -58,6 +59,7 @@ KulinerNusa/
 │           ├── detail/
 │           ├── recommendation/
 │           ├── review/
+│           ├── place_submission/
 │           ├── profile/
 │           ├── admin/
 │           └── health/

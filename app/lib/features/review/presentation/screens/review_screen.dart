@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_header.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../data/review_service.dart';
 
 class ReviewScreen extends StatefulWidget {
   final String placeId;
   final String placeName;
 
-  const ReviewScreen({
-    super.key,
-    required this.placeId,
-    required this.placeName,
-  });
+  const ReviewScreen({super.key, required this.placeId, required this.placeName});
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -34,28 +34,21 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _pickPhotos() async {
     if (_selectedPhotos.length >= 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Maksimal 3 foto ulasan')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Maksimal 3 foto ulasan')));
       return;
     }
-
     try {
       final picked = await _picker.pickMultiImage(limit: 3 - _selectedPhotos.length);
       if (picked.isNotEmpty) {
         setState(() {
           for (final f in picked) {
-            if (_selectedPhotos.length < 3) {
-              _selectedPhotos.add(f);
-            }
+            if (_selectedPhotos.length < 3) _selectedPhotos.add(f);
           }
         });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memilih foto: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal memilih foto: $e')));
       }
     }
   }
@@ -70,16 +63,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
         photos: _selectedPhotos,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ulasan berhasil dikirim!')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ulasan berhasil dikirim!')));
         context.pop(true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal mengirim ulasan: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal mengirim ulasan: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -88,133 +77,130 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tulis Ulasan'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.placeName,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            const Text('Beri Rating:', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Row(
-              children: List.generate(5, (index) {
-                final starNum = index + 1;
-                return IconButton(
-                  icon: Icon(
-                    starNum <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: Colors.amber,
-                    size: 36,
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          AppHeader.back(title: 'Tulis Ulasan'),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.placeName,
+                    style: const TextStyle(color: AppColors.ink, fontSize: 20, fontWeight: FontWeight.w800),
                   ),
-                  onPressed: () => setState(() => _rating = starNum),
-                );
-              }),
-            ),
-            const SizedBox(height: 16),
-            const Text('Ceritakan Pengalamanmu:', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _commentController,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Rasa makanan, suasana, pelayanan, atau rekomendasi menu...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Foto (Maks. 3):', style: TextStyle(fontWeight: FontWeight.w600)),
-                if (_selectedPhotos.length < 3)
-                  TextButton.icon(
-                    onPressed: _pickPhotos,
-                    icon: const Icon(Icons.add_a_photo, size: 18),
-                    label: const Text('Tambah Foto'),
+                  const SizedBox(height: 18),
+                  const Text('Beri Rating:', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: List.generate(5, (index) {
+                      final starNum = index + 1;
+                      return IconButton(
+                        icon: Icon(
+                          starNum <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                          color: AppColors.yellow,
+                          size: 38,
+                        ),
+                        onPressed: () => setState(() => _rating = starNum),
+                      );
+                    }),
                   ),
-              ],
-            ),
-            if (_selectedPhotos.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _selectedPhotos.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final file = entry.value;
-                  return Stack(
+                  const SizedBox(height: 16),
+                  const Text('Ceritakan Pengalamanmu:', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  AppTextField(
+                    controller: _commentController,
+                    maxLines: 4,
+                    hintText: 'Rasa makanan, suasana, pelayanan, atau rekomendasi menu...',
+                  ),
+                  const SizedBox(height: 18),
+                  const Text('Foto (Maks. 3):', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
                     children: [
-                      Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade400),
-                        ),
-                        child: Center(
-                          child: Icon(Icons.image, size: 36, color: Colors.grey.shade600),
-                        ),
-                      ),
-                      Positioned(
-                        right: 2,
-                        top: 2,
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() => _selectedPhotos.removeAt(idx));
-                          },
+                      if (_selectedPhotos.length < 3)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: _pickPhotos,
                           child: Container(
-                            decoration: const BoxDecoration(
-                              color: Colors.black54,
-                              shape: BoxShape.circle,
+                            width: 96,
+                            height: 96,
+                            decoration: BoxDecoration(
+                              color: AppColors.cream,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.brown, width: 1.2),
                             ),
-                            padding: const EdgeInsets.all(3),
-                            child: const Icon(Icons.close, size: 14, color: Colors.white),
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_a_photo_outlined, color: AppColors.brown, size: 24),
+                                SizedBox(height: 4),
+                                Text('Tambah Foto', style: TextStyle(color: AppColors.brown, fontSize: 11, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 4,
-                        left: 4,
-                        right: 4,
-                        child: Text(
-                          file.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10, color: Colors.black87),
-                        ),
-                      ),
+                      ..._selectedPhotos.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final file = entry.value;
+                        return Stack(
+                          children: [
+                            Container(
+                              width: 96,
+                              height: 96,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.image_outlined, size: 32, color: AppColors.brown),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    file.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              right: 4,
+                              top: 4,
+                              child: GestureDetector(
+                                onTap: () => setState(() => _selectedPhotos.removeAt(idx)),
+                                child: Container(
+                                  decoration: const BoxDecoration(color: AppColors.brownDark, shape: BoxShape.circle),
+                                  padding: const EdgeInsets.all(4),
+                                  child: const Icon(Icons.close, size: 13, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
                     ],
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isLoading ? null : _submit,
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Kirim Ulasan', style: TextStyle(fontSize: 16)),
+                  ),
+                  const SizedBox(height: 28),
+                  AccentButton(
+                    label: 'Kirim Ulasan',
+                    isLoading: _isLoading,
+                    onPressed: _submit,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

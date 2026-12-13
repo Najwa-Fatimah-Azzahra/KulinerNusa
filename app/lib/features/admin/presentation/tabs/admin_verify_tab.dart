@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/models/place_model.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_chips.dart';
 import '../widgets/admin_cards.dart';
 
 class AdminVerifyTab extends StatelessWidget {
@@ -37,11 +40,11 @@ class AdminVerifyTab extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildFilterPill('Semua (${pendingPlaces.length})', 'ALL'),
+              AppChip(label: 'Semua (${pendingPlaces.length})', selected: pendingFilter == 'ALL', onSelected: (_) => onFilterChanged('ALL')),
               const SizedBox(width: 8),
-              _buildFilterPill('Pengguna ($userCount)', 'USER'),
+              AppChip(label: 'Pengguna ($userCount)', selected: pendingFilter == 'USER', onSelected: (_) => onFilterChanged('USER')),
               const SizedBox(width: 8),
-              _buildFilterPill('Google / OSM ($googleCount)', 'IMPORT'),
+              AppChip(label: 'Google / OSM ($googleCount)', selected: pendingFilter == 'IMPORT', onSelected: (_) => onFilterChanged('IMPORT')),
             ],
           ),
         ),
@@ -53,17 +56,17 @@ class AdminVerifyTab extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle_outline, size: 56, color: Color(0xFF2E6B4D)),
+                const Icon(Icons.check_circle_outline, size: 52, color: AppColors.brown),
                 const SizedBox(height: 12),
-                const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const Text('Semua Tempat Sudah Diverifikasi!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 4),
-                const Text('Tidak ada antrean tempat baru pada filter ini.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                const Text('Tidak ada antrean tempat baru pada filter ini.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                 const SizedBox(height: 16),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC84825)),
+                PrimaryButton(
+                  label: 'Import Tempat Baru',
+                  icon: Icons.cloud_download_outlined,
+                  fullWidth: false,
                   onPressed: onOpenImport,
-                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                  label: const Text('Import Tempat Baru'),
                 ),
               ],
             ),
@@ -85,59 +88,37 @@ class AdminVerifyTab extends StatelessWidget {
                       Expanded(
                         child: Text(
                           p.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2D2522)),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: isGoogle ? const Color(0xFFE6F0FA) : const Color(0xFFE8F5EE),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          isGoogle ? 'Google / OSM' : 'Pengguna',
-                          style: TextStyle(
-                            color: isGoogle ? const Color(0xFF1D5FB8) : const Color(0xFF2E6B4D),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      TagPill(
+                        label: isGoogle ? 'Google / OSM' : 'Pengguna',
+                        variant: isGoogle ? TagPillVariant.yellow : TagPillVariant.cream,
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text('${p.address}, ${p.city}', style: const TextStyle(fontSize: 13, color: Color(0xFF7A726D))),
+                  Text('${p.address}, ${p.city}', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                   const SizedBox(height: 6),
                   Text(
-                    'Atribut: ${hasAttrs ? "lengkap" : "belum lengkap"} • ${p.priceRangeFormatted}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF4A423E)),
+                    'Atribut: ${hasAttrs ? "lengkap" : "belum lengkap"} · ${p.priceRangeFormatted}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFA62C22),
-                            side: const BorderSide(color: Color(0xFFA62C22)),
-                            minimumSize: const Size.fromHeight(42),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
+                        child: DangerOutlineButton(
+                          label: 'Tolak',
                           onPressed: () => onRejectPlace(p.id),
-                          child: const Text('Tolak', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF2E6B4D),
-                            minimumSize: const Size.fromHeight(42),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
+                        child: AccentButton(
+                          label: 'Verifikasi',
                           onPressed: () => onVerifyPlace(p.id),
-                          child: const Text('Verifikasi', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
                     ],
@@ -147,27 +128,6 @@ class AdminVerifyTab extends StatelessWidget {
             );
           }),
       ],
-    );
-  }
-
-  Widget _buildFilterPill(String label, String value) {
-    final selected = pendingFilter == value;
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: selected ? Colors.white : const Color(0xFF4A423E),
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
-      ),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: const Color(0xFFC84825),
-      backgroundColor: Colors.white,
-      side: BorderSide(color: selected ? const Color(0xFFC84825) : const Color(0xFFE5DDD3)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      onSelected: (_) => onFilterChanged(value),
     );
   }
 }

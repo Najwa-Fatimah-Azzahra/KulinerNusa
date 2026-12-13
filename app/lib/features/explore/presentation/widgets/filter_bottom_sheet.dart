@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_chips.dart';
 import '../../../onboarding/presentation/providers/onboarding_controller.dart';
 import '../../domain/explore_filter.dart';
 
@@ -279,9 +280,10 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   }
 
   Widget _choiceChip(String label, bool isSelected, VoidCallback onSelected) {
-    return ChoiceChip(
-      label: Text(label),
+    return AppChip(
+      label: label,
       selected: isSelected,
+      variant: AppChipVariant.form,
       onSelected: (_) => onSelected(),
     );
   }

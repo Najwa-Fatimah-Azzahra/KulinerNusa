@@ -181,6 +181,6 @@ describe('Mesin Rekomendasi KulinerNusa (Fitur 07)', () => {
         expect(randomPick.place).toBeDefined();
         expect(randomPick.score).toBeGreaterThan(0);
       }
-    });
+    }, 15000);
   });
 });

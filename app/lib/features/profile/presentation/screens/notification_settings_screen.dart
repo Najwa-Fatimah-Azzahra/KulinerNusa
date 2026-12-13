@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../widgets/notification_test_card.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
@@ -17,7 +18,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   TimeOfDay _breakfastTime = const TimeOfDay(hour: 7, minute: 0);
   TimeOfDay _lunchTime = const TimeOfDay(hour: 12, minute: 0);
   TimeOfDay _dinnerTime = const TimeOfDay(hour: 19, minute: 0);
-  String? _lastRecommendation;
   bool _loading = true;
 
   @override
@@ -49,11 +49,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.green.shade200),
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.border),
               ),
-              child: const Text('Notifikasi Lokal Terpicu!', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: const Text('Notifikasi Lokal Terpicu!', style: TextStyle(color: AppColors.brownDark, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -66,7 +66,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    final lastRec = await _service.getLastRecommendation();
     setState(() {
       _enabled = prefs.getBool('notif_enabled') ?? true;
       _breakfastTime = TimeOfDay(
@@ -81,7 +80,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         hour: prefs.getInt('notif_dinner_hour') ?? 19,
         minute: prefs.getInt('notif_dinner_minute') ?? 0,
       );
-      _lastRecommendation = lastRec;
       _loading = false;
     });
   }
@@ -135,11 +133,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _testInstant() async {
     await _service.requestPermission();
+    final msg = await _service.buildContextualMessage(hour: DateTime.now().hour);
     await _service.showInstantNotification(
-      title: 'Uji Notifikasi KulinerNusa! 🍲',
-      body: _lastRecommendation != null
-          ? 'Halo! Waktunya makan. Terakhir kamu melihat rekomendasi $_lastRecommendation.'
-          : 'Halo! Waktunya makan. Buka KulinerNusa untuk melihat rekomendasi kuliner lezat hari ini!',
+      title: msg.title,
+      body: msg.body,
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

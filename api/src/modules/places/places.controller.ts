@@ -53,6 +53,19 @@ export async function listPlaces(
   }
 }
 
+export async function listMyPlaces(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const places = await service.getMySubmittedPlaces(req.user!.id);
+    return ok(res, 200, places, 'Daftar pengajuan tempat saya');
+  } catch (err) {
+    return handleError(err, res, next);
+  }
+}
+
 export async function getPlace(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.params;

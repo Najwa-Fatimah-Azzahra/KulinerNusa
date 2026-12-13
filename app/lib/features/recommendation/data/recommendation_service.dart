@@ -121,6 +121,7 @@ class RecommendationService {
     final query = <String, dynamic>{
       'limit': limit,
       'sort': 'distance_asc',
+      'openNow': 'true',
     };
     if (lat != null) query['lat'] = lat;
     if (lng != null) query['lng'] = lng;

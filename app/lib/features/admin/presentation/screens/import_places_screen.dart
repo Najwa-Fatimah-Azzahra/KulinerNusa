@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_header.dart';
 import '../../data/admin_service.dart';
 import '../widgets/import_places_widgets.dart';
 
@@ -148,11 +151,10 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
     final newCount = totalCount - dupCount;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Import Google Places', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-      ),
+      backgroundColor: AppColors.background,
       body: Column(
         children: [
+          AppHeader.back(title: 'Import Google Places'),
           ImportSearchForm(
             selectedCity: _selectedCity,
             cities: _cities,
@@ -166,9 +168,9 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.amber.shade300),
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,18 +178,17 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline, color: Colors.amber.shade900),
+                      const Icon(Icons.info_outline, color: AppColors.brown),
                       const SizedBox(width: 10),
-                      Expanded(child: Text(_errorMessage!, style: TextStyle(fontSize: 13, color: Colors.amber.shade900))),
+                      Expanded(child: Text(_errorMessage!, style: const TextStyle(fontSize: 13, color: AppColors.brownDark))),
                     ],
                   ),
                   if (_errorMessage!.contains('GOOGLE_PLACES_API_KEY')) ...[
                     const SizedBox(height: 12),
-                    FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.amber.shade100, foregroundColor: Colors.amber.shade900),
+                    AccentButton(
+                      label: 'Coba dengan Data Simulasi (Mode Demo)',
+                      icon: Icons.play_circle_outline,
                       onPressed: _loadingPreview ? null : () => _fetchPreview(demo: true),
-                      icon: const Icon(Icons.play_circle_outline, size: 18),
-                      label: const Text('Coba dengan Data Simulasi (Mode Demo)', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ],
@@ -202,12 +203,20 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
                 children: [
                   Expanded(
                     child: Text('Ditemukan: $totalCount ($newCount baru, $dupCount duplikat)',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.ink)),
                   ),
                   Row(
                     children: [
-                      TextButton(onPressed: _selectAllNew, style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: const Text('Pilih Baru', style: TextStyle(fontSize: 12))),
-                      TextButton(onPressed: () => setState(() => _selectedPlaceIds.clear()), style: TextButton.styleFrom(visualDensity: VisualDensity.compact), child: const Text('Batal Semua', style: TextStyle(fontSize: 12))),
+                      TextButton(
+                        onPressed: _selectAllNew,
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        child: const Text('Pilih Baru', style: TextStyle(fontSize: 12, color: AppColors.orangeText, fontWeight: FontWeight.w600)),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => _selectedPlaceIds.clear()),
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        child: const Text('Batal Semua', style: TextStyle(fontSize: 12, color: AppColors.orangeText, fontWeight: FontWeight.w600)),
+                      ),
                     ],
                   ),
                 ],
@@ -217,15 +226,15 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
             child: _loadingPreview
                 ? const Center(child: CircularProgressIndicator())
                 : _items.isEmpty
-                    ? Center(
+                    ? const Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.cloud_download_outlined, size: 56, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            const Text('Belum ada data pratinjau', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.grey)),
-                            const SizedBox(height: 4),
-                            const Text('Pilih kota dan kata kunci lalu tekan "Cari & Pratinjau".', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                            Icon(Icons.cloud_download_outlined, size: 52, color: AppColors.muted),
+                            SizedBox(height: 12),
+                            Text('Belum ada data pratinjau', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.muted)),
+                            SizedBox(height: 4),
+                            Text('Pilih kota dan kata kunci lalu tekan "Cari & Pratinjau".', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                           ],
                         ),
                       )
@@ -254,25 +263,17 @@ class _ImportPlacesScreenState extends State<ImportPlacesScreen> {
           if (_items.isNotEmpty)
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, -2))],
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: SafeArea(
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700),
-                    onPressed: _committing || _selectedPlaceIds.isEmpty ? null : _commitSelected,
-                    icon: _committing
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.save_alt),
-                    label: Text(
-                      _committing ? 'Mengimpor Tempat...' : 'Impor ${_selectedPlaceIds.length} Tempat Terpilih',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
+                top: false,
+                child: PrimaryButton(
+                  label: _committing ? 'Mengimpor Tempat...' : 'Impor ${_selectedPlaceIds.length} Tempat Terpilih',
+                  icon: Icons.save_alt,
+                  isLoading: _committing,
+                  onPressed: _selectedPlaceIds.isEmpty ? null : _commitSelected,
                 ),
               ),
             ),
