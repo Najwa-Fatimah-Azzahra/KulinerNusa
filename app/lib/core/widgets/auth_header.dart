@@ -48,14 +48,19 @@ class AuthHeader extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 64,
-                          height: 64,
+                          width: 72,
+                          height: 72,
                           decoration: BoxDecoration(
-                            color: AppColors.brownDark,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.cream.withValues(alpha: 0.25)),
+                            border: Border.all(color: AppColors.cream.withValues(alpha: 0.28), width: 1.5),
                           ),
-                          child: const Icon(Icons.restaurant, color: Colors.white, size: 32),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         const Text(
