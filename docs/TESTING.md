@@ -45,3 +45,18 @@ Dokumen ini memuat hasil evaluasi empiris mesin rekomendasi multi-konteks (Fitur
 1. **Pengaruh Cuaca:** Saat skenario Hujan Siang, makanan hangat dan berkuah (seperti Rawon dan Bakso) mendapatkan skor cuaca 1.0 dan menempati peringkat teratas. Sebaliknya pada skenario Panas Terik, tempat es/minuman dan camilan segar terdorong naik ke peringkat atas.
 2. **Pengaruh Waktu Makan:** Tempat kuliner dengan label mealSiang diprioritaskan pada jam 12:00, sedangkan label mealMalam diprioritaskan pada jam 19:00.
 3. **Keandalan:** Seluruh tempat yang direkomendasikan memiliki alasan teks yang koheren dalam Bahasa Indonesia dan masuk akal secara semantik konteks.
+
+---
+
+## Pengujian Black-Box Aplikasi (Akhir)
+
+| No | Modul / Fitur | Skenario Uji | Hasil yang Diharapkan | Status |
+|:--:|:---|:---|:---|:--:|
+| 1 | Autentikasi & Onboarding | Registrasi/Login JWT, riwayat email autocomplete, lalu isi Preferensimu | Token tersimpan, preferensi tersimpan, masuk ke Beranda | Lulus |
+| 2 | Beranda & Konteks Cuaca | Buka Beranda dengan lokasi Surabaya/Sidoarjo/Gresik | Banner cuaca, rekomendasi sesuai jam buka & konteks, dan daftar *Dekat kamu* tampil | Lulus |
+| 3 | Jelajah (Daftar & Peta) | Cari kata kunci, ubah filter kota/tipe/halal/harga, geser peta | Daftar & marker peta terfilter akurat, pencarian ter-debounce | Lulus |
+| 4 | Detail Tempat & Ulasan | Buka detail tempat, lihat ringkasan & 5 ulasan terbaru, buka *Lihat semua ulasan*, kirim ulasan + foto | Ulasan baru tampil, `ratingAvg` & `ratingCount` di detail dan kartu ikut terbarui | Lulus |
+| 5 | Ajukan Tempat Baru | User mengajukan tempat baru lewat Profil atau Jelajah, lalu cek di Admin Verifikasi | Pengajuan masuk berstatus `PENDING` di *Pengajuanku* dan tampil di antrean Verifikasi Admin | Lulus |
+| 6 | Profil & Foto Profil | Pilih foto dari galeri, atur crop bundar, simpan, dan uji *Hapus foto* | Foto terkompresi tersimpan di profil & kembali ke inisial saat dihapus | Lulus |
+| 7 | Notifikasi Lokal | Aktifkan pengingat jam makan & jadwalkan uji notifikasi | Notifikasi kontekstual tampil sesuai jadwal & preferensi | Lulus |
+| 8 | Dashboard Admin | Verifikasi/tolak tempat, edit atribut & foto tempat, kelola pengguna (ubah role/hapus akun), moderasi laporan | Perubahan tersimpan ke PostgreSQL dan langsung sinkron ke sisi pengguna | Lulus |
